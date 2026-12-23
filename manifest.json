@@ -1,0 +1,20 @@
+{
+    "name": "REBATE-TSHISANGILU",
+    "short_name": "REBATE",
+    "description": "Application de gestion de ristourne REBATE-TSHISANGILU",
+    "start_url": "./index.html",
+    "display": "standalone",
+    "orientation": "portrait",
+    "background_color": "#cc0000",
+    "theme_color": "#cc0000",
+    "lang": "fr",
+    "scope": "./",
+    "icons": [
+        {
+            "src": "./icon-512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "any maskable"
+        }
+    ]
+}
