@@ -262,6 +262,7 @@ function chargerEtatDepuisStockage() {
 
 function init() {
     if (!chargerEtatDepuisStockage()) initialiserDonnees();
+    trierMembresAlphabetiquement();
     const select = document.getElementById("beneficiaireSelect");
     if (select) {
         select.innerHTML = "";
@@ -314,6 +315,30 @@ function initialiserDonnees() {
     }));
     etat.historique = [];
     etat.archives = [];
+}
+
+function trierMembresAlphabetiquement() {
+    etat.membres.sort((a, b) =>
+        (a.nom || "").localeCompare(b.nom || "", "fr", { sensitivity: "base" })
+    );
+
+    const ordreIds = etat.membres.map(m => m.id);
+    const mapRencontre = new Map(etat.rencontreActuelle.membres.map(m => [m.id, m]));
+    const membresOrdonnes = [];
+
+    ordreIds.forEach(id => {
+        const existant = mapRencontre.get(id);
+        if (existant) {
+            membresOrdonnes.push(existant);
+        } else {
+            const g = etat.membres.find(m => m.id === id);
+            membresOrdonnes.push({
+                id: g.id, nom: g.nom, fc: 0, usd: 0, statut: "", aPasseLeTour: false
+            });
+        }
+    });
+
+    etat.rencontreActuelle.membres = membresOrdonnes;
 }
 
 function activerEcouteurs() {
@@ -582,23 +607,41 @@ function afficherMembres() {
     if (c === 0) tb.innerHTML = `<tr><td colspan="6" style="text-align:center; color:#666;">Aucun membre</td></tr>`;
 }
 
+function ajouterMembre() {
+    const n = prompt("Nom du nouveau membre :");
+    if (!n || n.trim() === "") return;
+    const nomPropre = n.trim();
+    if (!confirm(`Confirmer l'enregistrement de "${nomPropre}" ? (Classement alphabétique automatique)`)) return;
+    const id = Math.max(...etat.membres.map(m => m.id), 0) + 1;
+    etat.membres.push({ id, nom: nomPropre, totalRecuFC: 0, totalRecuUSD: 0, totalRembourseFC: 0, totalRembourseUSD: 0, detteFC: 0, detteUSD: 0 });
+    etat.rencontreActuelle.membres.push({ id, nom: nomPropre, fc: 0, usd: 0, statut: "", aPasseLeTour: false });
+    trierMembresAlphabetiquement();
+    if (!etat.rencontreActuelle.beneficiaire) etat.rencontreActuelle.beneficiaire = nomPropre;
+    sauvegarderSansAlerte();
+    init();
+    alert(`✅ ${nomPropre} ajouté et classé par ordre alphabétique !`);
+}
+
 function modifierMembre(id) {
     const m = etat.membres.find(x => x.id === id);
     if (!m) return;
     const nn = prompt("Nouveau nom :", m.nom);
     if (!nn || nn.trim() === "") return;
+    const nomPropre = nn.trim();
+    if (!confirm(`Confirmer la modification en "${nomPropre}" ?`)) return;
     const an = m.nom;
-    m.nom = nn.trim();
+    m.nom = nomPropre;
     const mr = etat.rencontreActuelle.membres.find(x => x.id === id);
-    if (mr) mr.nom = nn.trim();
+    if (mr) mr.nom = nomPropre;
     etat.historique.forEach(h => {
-        h.membres.forEach(hm => { if (hm.id === id) hm.nom = nn.trim(); });
-        if (h.beneficiaire === an) h.beneficiaire = nn.trim();
+        h.membres.forEach(hm => { if (hm.id === id) hm.nom = nomPropre; });
+        if (h.beneficiaire === an) h.beneficiaire = nomPropre;
     });
-    if (etat.rencontreActuelle.beneficiaire === an) etat.rencontreActuelle.beneficiaire = nn.trim();
+    if (etat.rencontreActuelle.beneficiaire === an) etat.rencontreActuelle.beneficiaire = nomPropre;
+    trierMembresAlphabetiquement();
     sauvegarderSansAlerte();
     init();
-    alert("✅ Membre modifié !");
+    alert("✅ Membre modifié et reclassé par ordre alphabétique !");
 }
 
 function supprimerMembre(id) {
@@ -611,18 +654,6 @@ function supprimerMembre(id) {
     sauvegarderSansAlerte();
     init();
     alert("🗑️ Supprimé.");
-}
-
-function ajouterMembre() {
-    const n = prompt("Nom du nouveau membre :");
-    if (!n || n.trim() === "") return;
-    const id = Math.max(...etat.membres.map(m => m.id), 0) + 1;
-    etat.membres.push({ id, nom: n.trim(), totalRecuFC: 0, totalRecuUSD: 0, totalRembourseFC: 0, totalRembourseUSD: 0, detteFC: 0, detteUSD: 0 });
-    etat.rencontreActuelle.membres.push({ id, nom: n.trim(), fc: 0, usd: 0, statut: "", aPasseLeTour: false });
-    if (!etat.rencontreActuelle.beneficiaire) etat.rencontreActuelle.beneficiaire = n.trim();
-    sauvegarderSansAlerte();
-    init();
-    alert(`✅ ${n} ajouté !`);
 }
 
 function afficherHistorique() {
