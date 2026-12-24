@@ -1,11 +1,41 @@
 const STORAGE_KEY = "rebate_tshisangilu_V1";
 const BACKUP_KEY = "rebate_tshisangilu_backup_V1";
 
+const MAP_POLICES_PDF = {
+    arial: "helvetica",
+    calibri: "helvetica",
+    times: "times",
+    georgia: "times",
+    verdana: "helvetica",
+    tahoma: "helvetica",
+    trebuchet: "helvetica",
+    courier: "courier",
+    garamond: "times",
+    palatino: "times",
+    century: "helvetica",
+    impact: "helvetica"
+};
+
+const MAP_POLICES_WORD = {
+    arial: "Arial",
+    calibri: "Calibri",
+    times: "Times New Roman",
+    georgia: "Georgia",
+    verdana: "Verdana",
+    tahoma: "Tahoma",
+    trebuchet: "Trebuchet MS",
+    courier: "Courier New",
+    garamond: "Garamond",
+    palatino: "Palatino Linotype",
+    century: "Century Gothic",
+    impact: "Impact"
+};
+
 let etat = {
     numeroRencontre: 1,
     optionsImpression: {
-        police: "helvetica",
-        taille: "normal"
+        police: "arial",
+        taille: 12
     },
     rencontreActuelle: {
         numero: 1,
@@ -97,27 +127,31 @@ function ouvrirModalTutoriel() {
 }
 
 function ouvrirModalOptionsImpression() {
-    const opts = etat.optionsImpression || { police: "helvetica", taille: "normal" };
+    const opts = etat.optionsImpression || { police: "arial", taille: 12 };
     const p = document.getElementById("optPolice");
     const t = document.getElementById("optTaille");
-    if (p) p.value = opts.police || "helvetica";
-    if (t) t.value = opts.taille || "normal";
+    if (p) p.value = MAP_POLICES_WORD[opts.police] ? opts.police : "arial";
+    if (t) {
+        const num = Math.min(24, Math.max(8, parseInt(opts.taille, 10) || 12));
+        t.value = String(num);
+    }
     document.getElementById("modalImpression")?.classList.add("active");
 }
 
 function appliquerOptionsImpressionDOM() {
     const zone = document.getElementById("zoneFicheImprimable");
     if (!zone) return;
-    const opts = etat.optionsImpression || { police: "helvetica", taille: "normal" };
-    zone.classList.remove("police-times", "police-courier", "taille-petit", "taille-normal", "taille-grand");
-    if (opts.police === "times") zone.classList.add("police-times");
-    if (opts.police === "courier") zone.classList.add("police-courier");
-    zone.classList.add("taille-" + (opts.taille || "normal"));
+    const opts = etat.optionsImpression || { police: "arial", taille: 12 };
+    Object.keys(MAP_POLICES_WORD).forEach(k => zone.classList.remove("police-" + k));
+    const key = MAP_POLICES_WORD[opts.police] ? opts.police : "arial";
+    zone.classList.add("police-" + key);
+    const tailleNum = Math.min(24, Math.max(8, parseInt(opts.taille, 10) || 12));
+    zone.style.fontSize = tailleNum + "px";
 }
 
 function enregistrerOptionsImpression() {
-    const police = document.getElementById("optPolice")?.value || "helvetica";
-    const taille = document.getElementById("optTaille")?.value || "normal";
+    const police = document.getElementById("optPolice")?.value || "arial";
+    const taille = Math.min(24, Math.max(8, parseInt(document.getElementById("optTaille")?.value, 10) || 12));
     etat.optionsImpression = { police, taille };
     appliquerOptionsImpressionDOM();
     sauvegarderSansAlerte();
@@ -876,9 +910,9 @@ function genererPDF() {
         if (!window.jspdf || !window.jspdf.jsPDF) { alert("⏳ PDF en chargement."); return; }
         const { jsPDF } = window.jspdf;
         const doc = new jsPDF();
-        const opts = etat.optionsImpression || { police: "helvetica", taille: "normal" };
-        const fontPdf = (opts.police === "times" || opts.police === "courier") ? opts.police : "helvetica";
-        const baseSize = opts.taille === "petit" ? 8.5 : (opts.taille === "grand" ? 11.5 : 10);
+        const opts = etat.optionsImpression || { police: "arial", taille: 12 };
+        const fontPdf = MAP_POLICES_PDF[opts.police] || "helvetica";
+        const baseSize = Math.min(24, Math.max(8, parseInt(opts.taille, 10) || 12));
 
         const numFiche = formaterNumeroFiche(etat.rencontreActuelle.numero || etat.numeroRencontre || 1);
         const date = document.getElementById("dateRencontre").value;
@@ -888,7 +922,7 @@ function genererPDF() {
 
         doc.setFont(fontPdf, "bold");
         doc.setFillColor(204, 0, 0); doc.rect(0, 0, 210, 20, "F");
-        doc.setTextColor(255, 255, 255); doc.setFontSize(baseSize + 4);
+        doc.setTextColor(255, 255, 255); doc.setFontSize(Math.min(28, baseSize + 4));
         doc.text(`FICHE RISTOURNE ASARPE ${numFiche}`, 105, 13, { align: "center" });
 
         doc.setFillColor(0, 0, 204); doc.rect(0, 20, 210, 25, "F");
@@ -907,7 +941,7 @@ function genererPDF() {
                 head: [["N", "NOMS", "FC", "USD", "OBS"]],
                 body: rows,
                 theme: "grid",
-                styles: { font: fontPdf, fontSize: baseSize - 0.5, halign: "center" },
+                styles: { font: fontPdf, fontSize: Math.max(7, baseSize - 1), halign: "center" },
                 headStyles: { fillColor: [0, 0, 204], textColor: 255, fontStyle: "bold", halign: "center" },
                 alternateRowStyles: { fillColor: [230, 242, 255] }
             });
@@ -934,7 +968,7 @@ function genererPDF() {
 
         y += 12;
         doc.setFillColor(0, 0, 204); doc.rect(10, y, 190, 24, "F");
-        doc.setTextColor(255, 255, 255); doc.setFontSize(baseSize - 0.5);
+        doc.setTextColor(255, 255, 255); doc.setFontSize(Math.max(7, baseSize - 1));
         doc.text("SOUSTRACTION", 105, y + 5.5, { align: "center" });
         doc.text(`CAISSE : ${cFC} FC | ${cUSD} USD`, 15, y + 12);
         doc.text(`ADMINISTRATION : ${aFC} FC | ${aUSD} USD`, 15, y + 17.5);
@@ -942,7 +976,7 @@ function genererPDF() {
 
         y += 28;
         doc.setFillColor(0, 0, 0); doc.rect(10, y, 190, 16, "F");
-        doc.setTextColor(255, 215, 0); doc.setFontSize(baseSize + 1);
+        doc.setTextColor(255, 215, 0); doc.setFontSize(Math.min(26, baseSize + 1));
         doc.text("SOLDE BENEFICIAIRE", 15, y + 6.5);
         doc.text(sFC + " FC  |  " + sUSD + " USD", 15, y + 13);
 
@@ -965,9 +999,9 @@ function genererWord() {
     try {
         if (typeof window.docx === "undefined") { alert("⏳ Word en chargement."); return; }
         const { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, AlignmentType } = window.docx;
-        const opts = etat.optionsImpression || { police: "helvetica", taille: "normal" };
-        const fontWord = opts.police === "times" ? "Georgia" : (opts.police === "courier" ? "Courier New" : "Calibri");
-        const sizeHalfPt = opts.taille === "petit" ? 18 : (opts.taille === "grand" ? 26 : 22);
+        const opts = etat.optionsImpression || { police: "arial", taille: 12 };
+        const fontWord = MAP_POLICES_WORD[opts.police] || "Arial";
+        const sizeHalfPt = Math.min(24, Math.max(8, parseInt(opts.taille, 10) || 12)) * 2;
 
         const numFiche = formaterNumeroFiche(etat.rencontreActuelle.numero || etat.numeroRencontre || 1);
         const date = document.getElementById("dateRencontre").value;
@@ -1003,64 +1037,4 @@ function genererWord() {
                 new TableCell({ children: [new Paragraph({ children: [new TextRun({ text: "FC", bold: true, font: fontWord, size: sizeHalfPt })] })] }),
                 new TableCell({ children: [new Paragraph({ children: [new TextRun({ text: "USD", bold: true, font: fontWord, size: sizeHalfPt })] })] }),
                 new TableCell({ children: [new Paragraph({ children: [new TextRun({ text: "OBS", bold: true, font: fontWord, size: sizeHalfPt })] })] })
-            ]}),
-            ...rows
-        ]});
-        const tot = new Paragraph({ spacing: { before: 200 }, children: [new TextRun({ text: `TOTAL COTISATION : ${tFC} FC | ${tUSD} USD`, bold: true, color: "CC0000", font: fontWord, size: sizeHalfPt })] });
-        const sou = new Paragraph({ spacing: { before: 150 }, children: [new TextRun({ text: `SOUSTRACTION : ${subFC} FC | ${subUSD} USD`, bold: true, color: "0000CC", font: fontWord, size: sizeHalfPt })] });
-        const sol = new Paragraph({ spacing: { before: 200 }, alignment: AlignmentType.CENTER, children: [new TextRun({ text: `SOLDE BENEFICIAIRE : ${sFC} FC | ${sUSD} USD`, bold: true, size: sizeHalfPt + 6, font: fontWord })] });
-        const sig = new Paragraph({ spacing: { before: 300 }, children: [new TextRun({ text: `TRESORIER : ${t}          PRESIDENTE : ${p}`, bold: true, font: fontWord, size: sizeHalfPt })] });
-
-        const doc = new Document({ sections: [{ children: [titre, infos, tab, tot, sou, sol, sig] }] });
-        Packer.toBlob(doc).then(blob => {
-            if (typeof saveAs === "function") saveAs(blob, `FICHE_RISTOURNE_ASARPE_${numFiche}_${date}.docx`);
-            else { const u = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = u; a.download = "fiche_asarpe.docx"; a.click(); }
-            alert("✅ Word généré !");
-        });
-    } catch (e) { alert("❌ Erreur : " + e.message); }
-}
-
-function nouvelleRencontre() {
-    if (!confirm("Créer une nouvelle rencontre ?")) return;
-    etat.numeroRencontre = (etat.rencontreActuelle.numero || etat.numeroRencontre || 1) + 1;
-    etat.rencontreActuelle.numero = etat.numeroRencontre;
-    etat.rencontreActuelle.membres.forEach(m => { m.fc = 0; m.usd = 0; m.statut = ""; m.aPasseLeTour = false; });
-    const p = etat.membres.find(m => m.totalRecuFC === 0);
-    if (p) etat.rencontreActuelle.beneficiaire = p.nom;
-    etat.rencontreActuelle.date = new Date().toISOString().split("T")[0];
-    sauvegarderSansAlerte();
-    init();
-    alert(`🆕 Nouvelle rencontre prête (${formaterNumeroFiche(etat.rencontreActuelle.numero)}) !`);
-}
-
-function sauvegarder() { mettreAJourSignatures(); sauvegarderSansAlerte(); alert("💾 Sauvegardé !"); }
-
-function sauvegarderSansAlerte() {
-    if (document.getElementById("dateRencontre")) {
-        etat.rencontreActuelle.date = document.getElementById("dateRencontre").value;
-        etat.rencontreActuelle.beneficiaire = document.getElementById("beneficiaireSelect").value;
-        etat.rencontreActuelle.president = document.getElementById("presidentInput").value;
-        etat.rencontreActuelle.tresorier = document.getElementById("tresorierInput").value;
-        etat.rencontreActuelle.fraisCaisseFC = toSafeNumber(document.getElementById("fraisCaisseFC").value);
-        etat.rencontreActuelle.fraisCaisseUSD = toSafeNumber(document.getElementById("fraisCaisseUSD").value);
-        etat.rencontreActuelle.fraisAdminFC = toSafeNumber(document.getElementById("fraisAdminFC").value);
-        etat.rencontreActuelle.fraisAdminUSD = toSafeNumber(document.getElementById("fraisAdminUSD").value);
-    }
-    const serialized = JSON.stringify(etat);
-    localStorage.setItem(STORAGE_KEY, serialized);
-    localStorage.setItem(BACKUP_KEY, serialized);
-}
-
-function reinitialiser() {
-    if (!confirm("⚠️ Toutes les données seront effacées. Continuer ?")) return;
-    if (!confirm("Vraiment sûr ?")) return;
-    localStorage.removeItem(STORAGE_KEY);
-    localStorage.removeItem(BACKUP_KEY);
-    sessionStorage.removeItem("rebate_session");
-    location.reload();
-}
-
-function exporterPDF() {
-    appliquerOptionsImpressionDOM();
-    window.print();
-}
+            
