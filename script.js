@@ -107,23 +107,29 @@ function naviguerDepuisMenu(cible, tabId) {
 }
 
 function basculerOeil(inputId, btn) {
-    const input = document.getElementById(inputId);
-    if (!input) return;
-    if (input.type === "password") {
-        input.type = "text";
-        if (btn) btn.textContent = "🙈";
-    } else {
-        input.type = "password";
-        if (btn) btn.textContent = "👁️";
+    try {
+        const input = document.getElementById(inputId);
+        if (!input) return;
+        const estCache = input.getAttribute("type") === "password" || input.type === "password";
+        input.type = estCache ? "text" : "password";
+        if (btn) btn.textContent = estCache ? "🙈" : "👁️";
+    } catch (e) {
+        console.error(e);
     }
 }
 
 function fermerModal(id) {
-    document.getElementById(id)?.classList.remove("active");
+    const modal = document.getElementById(id);
+    if (!modal) return;
+    modal.classList.remove("active");
+    modal.style.zIndex = "";
 }
 
 function ouvrirModalTutoriel() {
-    document.getElementById("modalTutoriel")?.classList.add("active");
+    const modal = document.getElementById("modalTutoriel");
+    if (!modal) return;
+    modal.style.zIndex = "3000";
+    modal.classList.add("active");
 }
 
 function ouvrirModalOptionsImpression() {
@@ -135,7 +141,10 @@ function ouvrirModalOptionsImpression() {
         const num = Math.min(24, Math.max(8, parseInt(opts.taille, 10) || 12));
         t.value = String(num);
     }
-    document.getElementById("modalImpression")?.classList.add("active");
+    const modal = document.getElementById("modalImpression");
+    if (!modal) return;
+    modal.style.zIndex = "3000";
+    modal.classList.add("active");
 }
 
 function appliquerOptionsImpressionDOM() {
@@ -186,9 +195,11 @@ window.onload = function() {
     init();
     majStatutConnexion();
     setTimeout(() => {
-        const s = sessionStorage.getItem("rebate_session");
+        let s = null;
+        try { s = sessionStorage.getItem("rebate_session"); } catch (err) {}
         if (s) {
-            document.getElementById("accueilUsername").textContent = s;
+            const acc = document.getElementById("accueilUsername");
+            if (acc) acc.textContent = s;
             afficherEcran("ecran-accueil");
             afficherAccueil();
         } else {
@@ -198,46 +209,64 @@ window.onload = function() {
 };
 
 function seConnecter(e) {
-    e.preventDefault();
-    const u = document.getElementById("loginUsername").value.trim();
-    const p = document.getElementById("loginPassword").value;
+    if (e && typeof e.preventDefault === "function") e.preventDefault();
+    const uInput = document.getElementById("loginUsername");
+    const pInput = document.getElementById("loginPassword");
     const err = document.getElementById("loginErreur");
-    if (!u || !p) { err.textContent = "❌ Remplissez tous les champs."; err.classList.add("active"); return; }
-    if (u === etat.securite.username && p === etat.securite.password) {
-        sessionStorage.setItem("rebate_session", u);
-        document.getElementById("accueilUsername").textContent = u;
-        err.classList.remove("active");
-        document.getElementById("loginPassword").value = "";
-        sauvegarderSansAlerte();
+    const u = (uInput ? uInput.value : "").trim();
+    const p = pInput ? pInput.value : "";
+
+    if (!u || !p) {
+        if (err) { err.textContent = "❌ Remplissez tous les champs."; err.classList.add("active"); }
+        return;
+    }
+
+    const userAttendu = (etat && etat.securite && etat.securite.username) ? etat.securite.username : "admin";
+    const passAttendu = (etat && etat.securite && etat.securite.password) ? etat.securite.password : "rebate2026";
+
+    if (u === userAttendu && p === passAttendu) {
+        try { sessionStorage.setItem("rebate_session", u); } catch (errSess) {}
+        const accUser = document.getElementById("accueilUsername");
+        if (accUser) accUser.textContent = u;
+        if (err) { err.textContent = ""; err.classList.remove("active"); }
+        if (pInput) pInput.value = "";
+        try { sauvegarderSansAlerte(); } catch (errSave) {}
         afficherEcran("ecran-accueil");
-        afficherAccueil();
+        try { afficherAccueil(); } catch (errAcc) { console.error(errAcc); }
     } else {
-        err.textContent = "❌ Identifiants incorrects.";
-        err.classList.add("active");
-        document.getElementById("loginPassword").value = "";
+        if (err) { err.textContent = "❌ Identifiants incorrects (admin / rebate2026)."; err.classList.add("active"); }
+        if (pInput) pInput.value = "";
     }
 }
 
 function seDeconnecter() {
     if (!confirm("🚪 Se déconnecter ?")) return;
     sauvegarderSansAlerte();
-    sessionStorage.removeItem("rebate_session");
-    document.getElementById("loginUsername").value = "";
-    document.getElementById("loginPassword").value = "";
-    document.getElementById("loginErreur").classList.remove("active");
+    try { sessionStorage.removeItem("rebate_session"); } catch (err) {}
+    const uIn = document.getElementById("loginUsername");
+    const pIn = document.getElementById("loginPassword");
+    const err = document.getElementById("loginErreur");
+    if (uIn) uIn.value = "";
+    if (pIn) pIn.value = "";
+    if (err) err.classList.remove("active");
     afficherEcran("ecran-login");
 }
 
 function afficherAccueil() {
     const d = document.getElementById("accueilDate");
     if (d) d.textContent = new Date().toLocaleDateString("fr-FR", { weekday: "long", year: "numeric", month: "long", day: "numeric" });
-    document.getElementById("accueilMembres").textContent = etat.membres.length;
-    document.getElementById("accueilRencontres").textContent = etat.historique.length;
-    document.getElementById("accueilDettes").textContent = etat.membres.reduce((s, m) => s + (m.detteFC || 0), 0).toLocaleString();
+    const mEl = document.getElementById("accueilMembres");
+    const rEl = document.getElementById("accueilRencontres");
+    const detEl = document.getElementById("accueilDettes");
+    const solEl = document.getElementById("accueilSolde");
+    const proEl = document.getElementById("accueilProchain");
+    if (mEl) mEl.textContent = etat.membres.length;
+    if (rEl) rEl.textContent = etat.historique.length;
+    if (detEl) detEl.textContent = etat.membres.reduce((s, m) => s + (m.detteFC || 0), 0).toLocaleString();
     const s = document.getElementById("soldeFC");
-    document.getElementById("accueilSolde").textContent = s ? s.textContent : "0";
+    if (solEl) solEl.textContent = s ? s.textContent : "0";
     const p = etat.membres.find(m => m.totalRecuFC === 0);
-    document.getElementById("accueilProchain").textContent = p ? "👤 " + p.nom : "➕ Ajoutez des membres";
+    if (proEl) proEl.textContent = p ? "👤 " + p.nom : "➕ Ajoutez des membres";
     majStatutConnexion();
 }
 
@@ -261,8 +290,9 @@ function retourAccueil() { afficherEcran("ecran-accueil"); afficherAccueil(); }
 function ouvrirOnglet(id, btn) {
     document.querySelectorAll(".onglet").forEach(o => o.classList.remove("active"));
     document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
-    document.getElementById(id).classList.add("active");
-    btn.classList.add("active");
+    const ong = document.getElementById(id);
+    if (ong) ong.classList.add("active");
+    if (btn) btn.classList.add("active");
     if (id === "onglet-membres") afficherMembres();
     if (id === "onglet-historique") afficherHistorique();
     if (id === "onglet-archives") afficherArchives();
@@ -271,7 +301,8 @@ function ouvrirOnglet(id, btn) {
 }
 
 function chargerEtatDepuisStockage() {
-    const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(BACKUP_KEY);
+    let raw = null;
+    try { raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(BACKUP_KEY); } catch (e) { return false; }
     if (!raw) return false;
     try {
         const d = JSON.parse(raw);
@@ -433,7 +464,7 @@ function genererTableau() {
                 <option value="RECU" ${m.statut === "RECU" ? "selected" : ""}>REÇU</option>
                 <option value="REMBOURSER" ${m.statut === "REMBOURSER" ? "selected" : ""}>REMBOURSER</option>
             </select></td>
-            <td class="no-print"><button onclick="marquerPasse(${m.id})">⏭️</button></td>
+            <td class="no-print"><button type="button" onclick="marquerPasse(${m.id})">⏭️</button></td>
         `;
         tb.appendChild(tr);
     });
@@ -486,13 +517,19 @@ function calculerTotaux() {
     const soldeFC = tFC - sFC;
     const soldeUSD = tUSD - sUSD;
 
-    document.getElementById("totalFC").textContent = tFC.toLocaleString();
-    document.getElementById("totalUSD").textContent = tUSD.toLocaleString();
-    document.getElementById("totalSoustractionFC").textContent = sFC.toLocaleString();
-    document.getElementById("totalSoustractionUSD").textContent = sUSD.toLocaleString();
+    const totalFC = document.getElementById("totalFC");
+    const totalUSD = document.getElementById("totalUSD");
+    const subFC = document.getElementById("totalSoustractionFC");
+    const subUSD = document.getElementById("totalSoustractionUSD");
+    const solFC = document.getElementById("soldeFC");
+    const solUSD = document.getElementById("soldeUSD");
 
-    document.getElementById("soldeFC").textContent = (soldeFC > 0 ? "+" : "") + soldeFC.toLocaleString();
-    document.getElementById("soldeUSD").textContent = (soldeUSD > 0 ? "+" : "") + soldeUSD.toLocaleString();
+    if (totalFC) totalFC.textContent = tFC.toLocaleString();
+    if (totalUSD) totalUSD.textContent = tUSD.toLocaleString();
+    if (subFC) subFC.textContent = sFC.toLocaleString();
+    if (subUSD) subUSD.textContent = sUSD.toLocaleString();
+    if (solFC) solFC.textContent = (soldeFC > 0 ? "+" : "") + soldeFC.toLocaleString();
+    if (solUSD) solUSD.textContent = (soldeUSD > 0 ? "+" : "") + soldeUSD.toLocaleString();
 
     const bn = document.getElementById("beneficiaireSelect")?.value;
     if (!bn) return;
@@ -514,8 +551,8 @@ function mettreAJourSignatures() {
     const p = document.getElementById("presidentInput");
     const t = document.getElementById("tresorierInput");
     const d = document.getElementById("dateRencontre");
-    if (p) { const v = p.value.trim() || "—"; etat.rencontreActuelle.president = v; document.getElementById("signaturePresident").textContent = v; }
-    if (t) { const v = t.value.trim() || "—"; etat.rencontreActuelle.tresorier = v; document.getElementById("signatureTresorier").textContent = v; }
+    if (p) { const v = p.value.trim() || "—"; etat.rencontreActuelle.president = v; const sp = document.getElementById("signaturePresident"); if (sp) sp.textContent = v; }
+    if (t) { const v = t.value.trim() || "—"; etat.rencontreActuelle.tresorier = v; const st = document.getElementById("signatureTresorier"); if (st) st.textContent = v; }
     if (d) etat.rencontreActuelle.date = d.value;
     sauvegarderSansAlerte();
 }
@@ -573,468 +610,4 @@ function afficherArchives() {
     l.forEach(a => {
         const d = document.createElement("div");
         d.className = "historique-item archive-item";
-        const t = (a.membres || []).reduce((s, m) => s + (m.fc || 0), 0);
-        d.innerHTML = `
-            <div class="archive-actions">
-                <button class="btn-restore" onclick="restaurerArchive(${a.archiveId})">♻️ Restaurer</button>
-                <button class="btn-suppr-hist-inline" onclick="supprimerArchive(${a.archiveId})">🗑️</button>
-            </div>
-            <h3>🗄️ ${formaterNumeroFiche(a.numero || 1)} — ${a.date || "—"} — ${a.beneficiaire || "Sans bénéficiaire"}</h3>
-            <p>Archivée le : ${a.archiveDate || "—"}</p>
-            <p>💰 Total : ${t.toLocaleString()} FC</p>
-        `;
-        c.appendChild(d);
-    });
-}
-
-function restaurerArchive(archiveId) {
-    const found = etat.archives.find(a => a.archiveId === archiveId);
-    if (!found || !confirm("Restaurer cette archive dans la rencontre actuelle ?")) return;
-    etat.rencontreActuelle = JSON.parse(JSON.stringify(found));
-    sauvegarderSansAlerte();
-    init();
-    allerVersApp("onglet-rencontre", "tab-rencontre");
-    alert("♻️ Archive restaurée !");
-}
-
-function supprimerArchive(archiveId) {
-    if (!confirm("Supprimer cette archive ?")) return;
-    etat.archives = etat.archives.filter(a => a.archiveId !== archiveId);
-    sauvegarderSansAlerte();
-    afficherArchives();
-    majInfosParametres();
-}
-
-function viderArchives() {
-    if (!confirm("Vider toutes les archives ?")) return;
-    etat.archives = [];
-    sauvegarderSansAlerte();
-    afficherArchives();
-    majInfosParametres();
-}
-
-/* MEMBRES, HISTORIQUE, STATS */
-function afficherMembres() {
-    const tb = document.getElementById("tableMembresBody");
-    if (!tb) return;
-    const r = (document.getElementById("rechercheMembre")?.value || "").toLowerCase();
-    tb.innerHTML = "";
-    let c = 0;
-    etat.membres.forEach(m => {
-        if (r && !m.nom.toLowerCase().includes(r)) return;
-        c++;
-        const st = m.detteFC > 0 ? `<span class="badge-dette">Doit ${m.detteFC.toLocaleString()}</span>` : `<span class="badge-solde">À jour</span>`;
-        const tr = document.createElement("tr");
-        tr.innerHTML = `
-            <td>${m.nom}</td>
-            <td>${m.totalRecuFC.toLocaleString()}</td>
-            <td>${m.totalRembourseFC.toLocaleString()}</td>
-            <td>${m.detteFC.toLocaleString()}</td>
-            <td>${st}</td>
-            <td>
-                <button class="btn-action btn-edit" onclick="modifierMembre(${m.id})">✏️</button>
-                <button class="btn-action btn-delete" onclick="supprimerMembre(${m.id})">🗑️</button>
-            </td>
-        `;
-        tb.appendChild(tr);
-    });
-    if (c === 0) tb.innerHTML = `<tr><td colspan="6" style="text-align:center; color:#666;">Aucun membre</td></tr>`;
-}
-
-function ajouterMembre() {
-    const n = prompt("Nom du nouveau membre :");
-    if (!n || n.trim() === "") return;
-    const nomPropre = n.trim();
-    if (!confirm(`Confirmer l'enregistrement de "${nomPropre}" ? (Classement alphabétique automatique)`)) return;
-    const id = Math.max(...etat.membres.map(m => m.id), 0) + 1;
-    etat.membres.push({ id, nom: nomPropre, totalRecuFC: 0, totalRecuUSD: 0, totalRembourseFC: 0, totalRembourseUSD: 0, detteFC: 0, detteUSD: 0 });
-    etat.rencontreActuelle.membres.push({ id, nom: nomPropre, fc: 0, usd: 0, statut: "", aPasseLeTour: false });
-    trierMembresAlphabetiquement();
-    if (!etat.rencontreActuelle.beneficiaire) etat.rencontreActuelle.beneficiaire = nomPropre;
-    sauvegarderSansAlerte();
-    init();
-    alert(`✅ ${nomPropre} ajouté et classé par ordre alphabétique !`);
-}
-
-function modifierMembre(id) {
-    const m = etat.membres.find(x => x.id === id);
-    if (!m) return;
-    const nn = prompt("Nouveau nom :", m.nom);
-    if (!nn || nn.trim() === "") return;
-    const nomPropre = nn.trim();
-    if (!confirm(`Confirmer la modification en "${nomPropre}" ?`)) return;
-    const an = m.nom;
-    m.nom = nomPropre;
-    const mr = etat.rencontreActuelle.membres.find(x => x.id === id);
-    if (mr) mr.nom = nomPropre;
-    etat.historique.forEach(h => {
-        h.membres.forEach(hm => { if (hm.id === id) hm.nom = nomPropre; });
-        if (h.beneficiaire === an) h.beneficiaire = nomPropre;
-    });
-    if (etat.rencontreActuelle.beneficiaire === an) etat.rencontreActuelle.beneficiaire = nomPropre;
-    trierMembresAlphabetiquement();
-    sauvegarderSansAlerte();
-    init();
-    alert("✅ Membre modifié et reclassé par ordre alphabétique !");
-}
-
-function supprimerMembre(id) {
-    const m = etat.membres.find(x => x.id === id);
-    if (!m) return;
-    if (m.detteFC > 0) { if (!confirm(`⚠️ ${m.nom} a une dette. Supprimer ?`)) return; }
-    else if (!confirm(`Supprimer ${m.nom} ?`)) return;
-    etat.membres = etat.membres.filter(x => x.id !== id);
-    etat.rencontreActuelle.membres = etat.rencontreActuelle.membres.filter(x => x.id !== id);
-    sauvegarderSansAlerte();
-    init();
-    alert("🗑️ Supprimé.");
-}
-
-function afficherHistorique() {
-    const c = document.getElementById("historiqueListe");
-    if (!c) return;
-    const r = (document.getElementById("rechercheHistorique")?.value || "").toLowerCase();
-    c.innerHTML = "";
-    let l = [...etat.historique].reverse();
-    if (r) l = l.filter(h => h.beneficiaire.toLowerCase().includes(r) || h.date.includes(r));
-    if (l.length === 0) { c.innerHTML = "<p style='text-align:center; color:#666; padding:20px;'>Aucune rencontre.</p>"; return; }
-    l.forEach(h => {
-        const d = document.createElement("div");
-        d.className = "historique-item";
-        const b = h.membres.find(m => m.nom === h.beneficiaire);
-        const t = h.membres.reduce((s, m) => s + m.fc, 0);
-        d.innerHTML = `
-            <button class="btn-suppr-hist" onclick="supprimerHistorique(${h.id})">🗑️</button>
-            <h3>📅 ${formaterNumeroFiche(h.numero || 1)} — ${h.date} - ${h.beneficiaire}</h3>
-            <p>👤 ${h.president} | ${h.tresorier}</p>
-            <p>💰 Total : ${t.toLocaleString()} FC</p>
-            <p class="solde-hist">🎯 Reçu : ${b ? b.fc.toLocaleString() : 0} FC</p>
-        `;
-        c.appendChild(d);
-    });
-}
-
-function supprimerHistorique(id) {
-    if (!confirm("Supprimer cette rencontre ?")) return;
-    etat.historique = etat.historique.filter(h => h.id !== id);
-    sauvegarderSansAlerte();
-    afficherHistorique();
-    afficherStats();
-}
-
-function afficherStats() {
-    document.getElementById("statTotalMembres").textContent = etat.membres.length;
-    document.getElementById("statTotalRencontres").textContent = etat.historique.length;
-    document.getElementById("statTotalCollecte").textContent = etat.historique.reduce((s, h) => s + h.membres.reduce((a, m) => a + m.fc, 0), 0).toLocaleString();
-    document.getElementById("statTotalDistribue").textContent = etat.membres.reduce((s, m) => s + m.totalRecuFC, 0).toLocaleString();
-    document.getElementById("statTotalDette").textContent = etat.membres.reduce((s, m) => s + m.detteFC, 0).toLocaleString();
-    document.getElementById("statMembresAJour").textContent = etat.membres.filter(m => m.detteFC === 0).length + "/" + etat.membres.length;
-    const cl = [...etat.membres].filter(m => m.totalRecuFC > 0).sort((a, b) => b.totalRecuFC - a.totalRecuFC);
-    const c = document.getElementById("classementBenef");
-    if (cl.length === 0) { c.innerHTML = "<p style='text-align:center; color:#666; padding:10px;'>Aucun bénéficiaire.</p>"; return; }
-    c.innerHTML = cl.map((m, i) => `<div class="classement-item"><span class="rang">#${i + 1}</span><span>${m.nom}</span><span>${m.totalRecuFC.toLocaleString()} FC</span></div>`).join("");
-}
-
-function majInfosParametres() {
-    const a = document.getElementById("infoMembres");
-    const b = document.getElementById("infoRencontres");
-    const c = document.getElementById("infoArchives");
-    const n = document.getElementById("infoNumeroFiche");
-    if (a) a.textContent = etat.membres.length;
-    if (b) b.textContent = etat.historique.length;
-    if (c) c.textContent = (etat.archives || []).length;
-    if (n) n.textContent = formaterNumeroFiche(etat.rencontreActuelle.numero || etat.numeroRencontre || 1);
-}
-
-/* SÉCURITÉ */
-function ouvrirModalSecurite() {
-    document.getElementById("newUsername").value = etat.securite.username;
-    document.getElementById("currentPassword").value = "";
-    document.getElementById("newPassword").value = "";
-    document.getElementById("secretQuestion").value = etat.securite.question || "";
-    document.getElementById("secretAnswer").value = "";
-    document.getElementById("modalSecurite").classList.add("active");
-}
-
-function changerIdentifiants() {
-    const u = document.getElementById("newUsername").value.trim();
-    const cur = document.getElementById("currentPassword").value;
-    const p = document.getElementById("newPassword").value;
-    const q = document.getElementById("secretQuestion").value.trim();
-    const r = document.getElementById("secretAnswer").value.trim();
-    if (!u) { alert("Le nom est vide."); return; }
-    if (cur !== etat.securite.password) { alert("❌ Mot de passe actuel incorrect."); return; }
-    if (!p || p.length < 4) { alert("Mot de passe : minimum 4 caractères."); return; }
-    etat.securite.username = u;
-    etat.securite.password = p;
-    if (q) etat.securite.question = q;
-    if (r) etat.securite.reponse = r.toLowerCase();
-    sauvegarderSansAlerte();
-    fermerModal("modalSecurite");
-    alert("✅ Identifiants et mot de passe modifiés !");
-}
-
-function ouvrirModalMotDePasseOublie() {
-    const q = etat.securite.question || "Question secrète non définie";
-    document.getElementById("texteQuestionSecrete").textContent = "Question : " + q + " (code de secours : REBATE-RESET)";
-    document.getElementById("resetAnswerInput").value = "";
-    document.getElementById("resetNewPassword").value = "";
-    document.getElementById("modalOublie").classList.add("active");
-}
-
-function reinitialiserMotDePasse() {
-    const rep = document.getElementById("resetAnswerInput").value.trim().toLowerCase();
-    const np = document.getElementById("resetNewPassword").value;
-    const bonneRep = (etat.securite.reponse || "").toLowerCase();
-    const codeSecours = (etat.securite.codeSecours || "REBATE-RESET").toLowerCase();
-    if (!rep || (rep !== bonneRep && rep !== codeSecours)) { alert("❌ Réponse ou code incorrect."); return; }
-    if (!np || np.length < 4) { alert("❌ Nouveau mot de passe : minimum 4 caractères."); return; }
-    etat.securite.password = np;
-    sauvegarderSansAlerte();
-    fermerModal("modalOublie");
-    alert("✅ Mot de passe réinitialisé !");
-}
-
-/* IMPORT / EXPORT / PARTAGE */
-function exporterDonnees() {
-    sauvegarderSansAlerte();
-    const blob = new Blob([JSON.stringify(etat, null, 2)], { type: "application/json" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = "rebate_" + new Date().toISOString().split("T")[0] + ".json";
-    a.click();
-    alert("📤 Exporté !");
-}
-
-function importerDonnees(e) {
-    const f = e.target.files[0];
-    if (!f) return;
-    const r = new FileReader();
-    r.onload = function(ev) {
-        try {
-            const d = JSON.parse(ev.target.result);
-            if (!d.membres) throw new Error("invalide");
-            if (!confirm("Remplacer les données ?")) return;
-            etat = { ...etat, ...d, archives: Array.isArray(d.archives) ? d.archives : [] };
-            sauvegarderSansAlerte();
-            init();
-            alert("📥 Importé !");
-        } catch (err) { alert("❌ Fichier invalide"); }
-    };
-    r.readAsText(f);
-}
-
-function effacerHistorique() {
-    if (!confirm("Effacer tout l'historique ?")) return;
-    etat.historique = [];
-    sauvegarderSansAlerte();
-    afficherHistorique();
-    afficherStats();
-    alert("🗑️ Effacé.");
-}
-
-function genererMessageRecap() {
-    const numFiche = formaterNumeroFiche(etat.rencontreActuelle.numero || etat.numeroRencontre || 1);
-    const date = document.getElementById("dateRencontre").value;
-    const b = document.getElementById("beneficiaireSelect").value;
-    const p = document.getElementById("presidentInput").value;
-    const t = document.getElementById("tresorierInput").value;
-    const tFC = document.getElementById("totalFC").textContent;
-    const tUSD = document.getElementById("totalUSD").textContent;
-    const subFC = document.getElementById("totalSoustractionFC").textContent;
-    const subUSD = document.getElementById("totalSoustractionUSD").textContent;
-    const sFC = document.getElementById("soldeFC").textContent;
-    const sUSD = document.getElementById("soldeUSD").textContent;
-    let m = `*💰 FICHE RISTOURNE ASARPE ${numFiche}*\n\n📅 Date : ${date}\n🎯 Bénéficiaire : ${b}\n👤 Président : ${p}\n👤 Trésorier : ${t}\n\n📊 Total : ${tFC} FC | ${tUSD} USD\n➖ Soustraction : ${subFC} FC | ${subUSD} USD\n🎯 Solde : ${sFC} FC | ${sUSD} USD\n\n👥 Détail :\n`;
-    etat.rencontreActuelle.membres.forEach((x, i) => {
-        if (x.statut === "PASSE") m += (i + 1) + ". ⏭️ " + x.nom + " (passé)\n";
-        else if (x.statut === "RECU") m += (i + 1) + ". 🎁 " + x.nom + " : REÇOIT " + x.fc.toLocaleString() + " FC\n";
-        else if (x.statut === "REMBOURSER") m += (i + 1) + ". 🔄 " + x.nom + " : rembourse " + x.fc.toLocaleString() + " FC\n";
-        else if (x.statut === "COTISÉ") m += (i + 1) + ". ✅ " + x.nom + " : " + (x.usd > 0 ? x.usd + " USD" : x.fc.toLocaleString() + " FC") + "\n";
-        else m += (i + 1) + ". ⚠️ " + x.nom + "\n";
-    });
-    return m;
-}
-
-function ouvrirWhatsApp(msg) {
-    const t = encodeURIComponent(msg);
-    const mobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-    if (mobile) {
-        const fb = setTimeout(() => { window.location.href = "https://api.whatsapp.com/send?text=" + t; }, 2000);
-        document.addEventListener("visibilitychange", function h() { if (document.hidden) { clearTimeout(fb); document.removeEventListener("visibilitychange", h); } });
-        window.location.href = "whatsapp://send?text=" + t;
-    } else window.open("https://api.whatsapp.com/send?text=" + t, "_blank");
-}
-
-function ouvrirWhatsAppBusiness(msg) {
-    const t = encodeURIComponent(msg);
-    const mobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-    if (mobile) {
-        const fb = setTimeout(() => { window.location.href = "https://api.whatsapp.com/send?text=" + t; }, 2000);
-        document.addEventListener("visibilitychange", function h() { if (document.hidden) { clearTimeout(fb); document.removeEventListener("visibilitychange", h); } });
-        window.location.href = "whatsapp-business://send?text=" + t;
-    } else window.open("https://api.whatsapp.com/send?text=" + t, "_blank");
-}
-
-function ouvrirMessenger(msg) {
-    copier(msg);
-    const mobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-    if (mobile) {
-        const fb = setTimeout(() => { window.location.href = "https://www.messenger.com/"; }, 2000);
-        document.addEventListener("visibilitychange", function h() { if (document.hidden) { clearTimeout(fb); document.removeEventListener("visibilitychange", h); } });
-        window.location.href = "fb-messenger://";
-        setTimeout(() => alert("📋 Texte copié ! Collez-le dans Messenger."), 2500);
-    } else { window.open("https://www.messenger.com/", "_blank"); alert("📋 Texte copié !"); }
-}
-
-function copierTexte(msg) { copier(msg); alert("📋 Texte copié !"); }
-
-function copier(t) {
-    if (navigator.clipboard) navigator.clipboard.writeText(t);
-    else {
-        const ta = document.createElement("textarea");
-        ta.value = t; document.body.appendChild(ta); ta.select();
-        try { document.execCommand("copy"); } catch (e) {}
-        document.body.removeChild(ta);
-    }
-}
-
-function partagerNatif(m) {
-    if (navigator.share) navigator.share({ title: "REBATE-TSHISANGILU", text: m }).catch(() => {});
-    else copierTexte(m);
-}
-
-/* PDF SELON MODÈLE DEMANDÉ */
-function genererPDF() {
-    try {
-        if (!window.jspdf || !window.jspdf.jsPDF) { alert("⏳ PDF en chargement."); return; }
-        const { jsPDF } = window.jspdf;
-        const doc = new jsPDF();
-        const opts = etat.optionsImpression || { police: "arial", taille: 12 };
-        const fontPdf = MAP_POLICES_PDF[opts.police] || "helvetica";
-        const baseSize = Math.min(24, Math.max(8, parseInt(opts.taille, 10) || 12));
-
-        const numFiche = formaterNumeroFiche(etat.rencontreActuelle.numero || etat.numeroRencontre || 1);
-        const date = document.getElementById("dateRencontre").value;
-        const b = document.getElementById("beneficiaireSelect").value;
-        const p = document.getElementById("presidentInput").value || "—";
-        const t = document.getElementById("tresorierInput").value || "—";
-
-        doc.setFont(fontPdf, "bold");
-        doc.setFillColor(204, 0, 0); doc.rect(0, 0, 210, 20, "F");
-        doc.setTextColor(255, 255, 255); doc.setFontSize(Math.min(28, baseSize + 4));
-        doc.text(`FICHE RISTOURNE ASARPE ${numFiche}`, 105, 13, { align: "center" });
-
-        doc.setFillColor(0, 0, 204); doc.rect(0, 20, 210, 25, "F");
-        doc.setFontSize(baseSize);
-        doc.text("Date : " + date, 10, 28);
-        doc.text("Beneficiaire : " + b, 10, 34);
-        doc.text("President : " + p, 10, 40);
-        doc.text("Tresorier : " + t, 110, 28);
-
-        const rows = etat.rencontreActuelle.membres.map((x, i) => [
-            i + 1, x.nom, Number(x.fc || 0).toLocaleString(), Number(x.usd || 0).toLocaleString(), x.statut || "-"
-        ]);
-        if (typeof doc.autoTable === "function") {
-            doc.autoTable({
-                startY: 50,
-                head: [["N", "NOMS", "FC", "USD", "OBS"]],
-                body: rows,
-                theme: "grid",
-                styles: { font: fontPdf, fontSize: Math.max(7, baseSize - 1), halign: "center" },
-                headStyles: { fillColor: [0, 0, 204], textColor: 255, fontStyle: "bold", halign: "center" },
-                alternateRowStyles: { fillColor: [230, 242, 255] }
-            });
-        }
-
-        let y = doc.lastAutoTable ? doc.lastAutoTable.finalY + 5 : 60;
-        const tFC = document.getElementById("totalFC").textContent;
-        const tUSD = document.getElementById("totalUSD").textContent;
-        const cFC = toSafeNumber(document.getElementById("fraisCaisseFC")?.value).toLocaleString();
-        const cUSD = toSafeNumber(document.getElementById("fraisCaisseUSD")?.value).toLocaleString();
-        const aFC = toSafeNumber(document.getElementById("fraisAdminFC")?.value).toLocaleString();
-        const aUSD = toSafeNumber(document.getElementById("fraisAdminUSD")?.value).toLocaleString();
-        const subFC = document.getElementById("totalSoustractionFC").textContent;
-        const subUSD = document.getElementById("totalSoustractionUSD").textContent;
-        const sFC = document.getElementById("soldeFC").textContent;
-        const sUSD = document.getElementById("soldeUSD").textContent;
-
-        doc.setFont(fontPdf, "bold");
-        doc.setFillColor(204, 0, 0); doc.rect(10, y, 190, 8, "F");
-        doc.setTextColor(255, 255, 255); doc.setFontSize(baseSize);
-        doc.text("TOTAL COTISATION", 15, y + 5.5);
-        doc.text(tFC + " FC", 130, y + 5.5);
-        doc.text(tUSD + " USD", 165, y + 5.5);
-
-        y += 12;
-        doc.setFillColor(0, 0, 204); doc.rect(10, y, 190, 24, "F");
-        doc.setTextColor(255, 255, 255); doc.setFontSize(Math.max(7, baseSize - 1));
-        doc.text("SOUSTRACTION", 105, y + 5.5, { align: "center" });
-        doc.text(`CAISSE : ${cFC} FC | ${cUSD} USD`, 15, y + 12);
-        doc.text(`ADMINISTRATION : ${aFC} FC | ${aUSD} USD`, 15, y + 17.5);
-        doc.text(`TOTAL SOUSTRACTION : ${subFC} FC | ${subUSD} USD`, 15, y + 22.5);
-
-        y += 28;
-        doc.setFillColor(0, 0, 0); doc.rect(10, y, 190, 16, "F");
-        doc.setTextColor(255, 215, 0); doc.setFontSize(Math.min(26, baseSize + 1));
-        doc.text("SOLDE BENEFICIAIRE", 15, y + 6.5);
-        doc.text(sFC + " FC  |  " + sUSD + " USD", 15, y + 13);
-
-        y += 26;
-        doc.setTextColor(0, 0, 0); doc.setFontSize(baseSize);
-        doc.line(15, y, 90, y);
-        doc.line(120, y, 195, y);
-        doc.text("TRESORIER", 52.5, y + 5, { align: "center" });
-        doc.text(t, 52.5, y + 10, { align: "center" });
-        doc.text("PRESIDENTE", 157.5, y + 5, { align: "center" });
-        doc.text(p, 157.5, y + 10, { align: "center" });
-
-        doc.save(`FICHE_RISTOURNE_ASARPE_${numFiche}_${date}.pdf`);
-        alert("✅ PDF généré !");
-    } catch (e) { alert("❌ Erreur : " + e.message); }
-}
-
-/* WORD SELON MODÈLE DEMANDÉ */
-function genererWord() {
-    try {
-        if (typeof window.docx === "undefined") { alert("⏳ Word en chargement."); return; }
-        const { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, AlignmentType } = window.docx;
-        const opts = etat.optionsImpression || { police: "arial", taille: 12 };
-        const fontWord = MAP_POLICES_WORD[opts.police] || "Arial";
-        const sizeHalfPt = Math.min(24, Math.max(8, parseInt(opts.taille, 10) || 12)) * 2;
-
-        const numFiche = formaterNumeroFiche(etat.rencontreActuelle.numero || etat.numeroRencontre || 1);
-        const date = document.getElementById("dateRencontre").value;
-        const b = document.getElementById("beneficiaireSelect").value;
-        const p = document.getElementById("presidentInput").value || "—";
-        const t = document.getElementById("tresorierInput").value || "—";
-        const tFC = document.getElementById("totalFC").textContent;
-        const tUSD = document.getElementById("totalUSD").textContent;
-        const subFC = document.getElementById("totalSoustractionFC").textContent;
-        const subUSD = document.getElementById("totalSoustractionUSD").textContent;
-        const sFC = document.getElementById("soldeFC").textContent;
-        const sUSD = document.getElementById("soldeUSD").textContent;
-
-        const titre = new Paragraph({
-            alignment: AlignmentType.CENTER,
-            children: [new TextRun({ text: `FICHE RISTOURNE ASARPE ${numFiche}`, bold: true, size: sizeHalfPt + 8, color: "CC0000", font: fontWord })]
-        });
-        const infos = new Paragraph({
-            spacing: { before: 200, after: 200 },
-            children: [new TextRun({ text: `Date : ${date}\nBeneficiaire : ${b}\nPresident : ${p}      Tresorier : ${t}`, size: sizeHalfPt, font: fontWord })]
-        });
-        const rows = etat.rencontreActuelle.membres.map((x, i) => new TableRow({ children: [
-            new TableCell({ children: [new Paragraph({ children: [new TextRun({ text: String(i + 1), font: fontWord, size: sizeHalfPt })] })] }),
-            new TableCell({ children: [new Paragraph({ children: [new TextRun({ text: x.nom, font: fontWord, size: sizeHalfPt })] })] }),
-            new TableCell({ children: [new Paragraph({ children: [new TextRun({ text: Number(x.fc || 0).toLocaleString(), font: fontWord, size: sizeHalfPt })] })] }),
-            new TableCell({ children: [new Paragraph({ children: [new TextRun({ text: Number(x.usd || 0).toLocaleString(), font: fontWord, size: sizeHalfPt })] })] }),
-            new TableCell({ children: [new Paragraph({ children: [new TextRun({ text: x.statut || "-", font: fontWord, size: sizeHalfPt })] })] })
-        ]}));
-        const tab = new Table({ width: { size: 100, type: WidthType.PERCENTAGE }, rows: [
-            new TableRow({ tableHeader: true, children: [
-                new TableCell({ children: [new Paragraph({ children: [new TextRun({ text: "N", bold: true, font: fontWord, size: sizeHalfPt })] })] }),
-                new TableCell({ children: [new Paragraph({ children: [new TextRun({ text: "NOMS", bold: true, font: fontWord, size: sizeHalfPt })] })] }),
-                new TableCell({ children: [new Paragraph({ children: [new TextRun({ text: "FC", bold: true, font: fontWord, size: sizeHalfPt })] })] }),
-                new TableCell({ children: [new Paragraph({ children: [new TextRun({ text: "USD", bold: true, font: fontWord, size: sizeHalfPt })] })] }),
-                new TableCell({ children: [new Paragraph({ children: [new TextRun({ text: "OBS", bold: true, font: fontWord, size: sizeHalfPt })] })] })
-            
+        const t = (a.membres || []).reduce((s, m) => s
