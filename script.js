@@ -2,7 +2,13 @@ const STORAGE_KEY = "rebate_tshisangilu_V1";
 const BACKUP_KEY = "rebate_tshisangilu_backup_V1";
 
 let etat = {
+    numeroRencontre: 1,
+    optionsImpression: {
+        police: "helvetica",
+        taille: "normal"
+    },
     rencontreActuelle: {
+        numero: 1,
         date: "2026-08-22",
         beneficiaire: "",
         president: "",
@@ -26,6 +32,17 @@ let etat = {
 };
 
 const listeMembresBase = [];
+
+function formaterNumeroFiche(num) {
+    const n = Math.max(1, parseInt(num, 10) || 1);
+    return "N°" + String(n).padStart(3, "0");
+}
+
+function mettreAJourTitreFiche() {
+    const num = etat.rencontreActuelle.numero || etat.numeroRencontre || 1;
+    const el = document.getElementById("titreFicheRistourne");
+    if (el) el.textContent = `FICHE RISTOURNE ASARPE ${formaterNumeroFiche(num)}`;
+}
 
 function toSafeNumber(val) {
     if (val === "" || val === null || val === undefined) return 0;
@@ -75,6 +92,38 @@ function fermerModal(id) {
     document.getElementById(id)?.classList.remove("active");
 }
 
+function ouvrirModalTutoriel() {
+    document.getElementById("modalTutoriel")?.classList.add("active");
+}
+
+function ouvrirModalOptionsImpression() {
+    const opts = etat.optionsImpression || { police: "helvetica", taille: "normal" };
+    const p = document.getElementById("optPolice");
+    const t = document.getElementById("optTaille");
+    if (p) p.value = opts.police || "helvetica";
+    if (t) t.value = opts.taille || "normal";
+    document.getElementById("modalImpression")?.classList.add("active");
+}
+
+function appliquerOptionsImpressionDOM() {
+    const zone = document.getElementById("zoneFicheImprimable");
+    if (!zone) return;
+    const opts = etat.optionsImpression || { police: "helvetica", taille: "normal" };
+    zone.classList.remove("police-times", "police-courier", "taille-petit", "taille-normal", "taille-grand");
+    if (opts.police === "times") zone.classList.add("police-times");
+    if (opts.police === "courier") zone.classList.add("police-courier");
+    zone.classList.add("taille-" + (opts.taille || "normal"));
+}
+
+function enregistrerOptionsImpression() {
+    const police = document.getElementById("optPolice")?.value || "helvetica";
+    const taille = document.getElementById("optTaille")?.value || "normal";
+    etat.optionsImpression = { police, taille };
+    appliquerOptionsImpressionDOM();
+    sauvegarderSansAlerte();
+    fermerModal("modalImpression");
+}
+
 function majStatutConnexion() {
     const online = navigator.onLine;
     const badge = document.getElementById("badgeConnexionAccueil");
@@ -93,6 +142,8 @@ document.addEventListener("keydown", e => {
         fermerMenuHamburger();
         fermerModal("modalSecurite");
         fermerModal("modalOublie");
+        fermerModal("modalTutoriel");
+        fermerModal("modalImpression");
     }
 });
 
@@ -194,12 +245,15 @@ function chargerEtatDepuisStockage() {
         etat = {
             ...etat,
             ...d,
+            optionsImpression: { ...etat.optionsImpression, ...(d.optionsImpression || {}) },
             rencontreActuelle: { ...etat.rencontreActuelle, ...(d.rencontreActuelle || {}) },
             securite: { ...etat.securite, ...(d.securite || {}) },
             historique: Array.isArray(d.historique) ? d.historique : [],
             archives: Array.isArray(d.archives) ? d.archives : [],
             membres: Array.isArray(d.membres) ? d.membres : []
         };
+        if (!etat.numeroRencontre) etat.numeroRencontre = Math.max(1, etat.historique.length + 1);
+        if (!etat.rencontreActuelle.numero) etat.rencontreActuelle.numero = etat.numeroRencontre;
         return true;
     } catch (e) {
         return false;
@@ -233,6 +287,8 @@ function init() {
         document.getElementById("fraisAdminFC").value = toSafeNumber(etat.rencontreActuelle.fraisAdminFC);
         document.getElementById("fraisAdminUSD").value = toSafeNumber(etat.rencontreActuelle.fraisAdminUSD);
     }
+    mettreAJourTitreFiche();
+    appliquerOptionsImpressionDOM();
     genererTableau();
     calculerTotaux();
     afficherMembres();
@@ -245,6 +301,8 @@ function init() {
 }
 
 function initialiserDonnees() {
+    etat.numeroRencontre = 1;
+    etat.rencontreActuelle.numero = 1;
     etat.membres = listeMembresBase.map((nom, i) => ({
         id: i + 1, nom,
         totalRecuFC: 0, totalRecuUSD: 0,
@@ -316,7 +374,7 @@ function genererTableau() {
                 <option value="RECU" ${m.statut === "RECU" ? "selected" : ""}>REÇU</option>
                 <option value="REMBOURSER" ${m.statut === "REMBOURSER" ? "selected" : ""}>REMBOURSER</option>
             </select></td>
-            <td><button onclick="marquerPasse(${m.id})">⏭️</button></td>
+            <td class="no-print"><button onclick="marquerPasse(${m.id})">⏭️</button></td>
         `;
         tb.appendChild(tr);
     });
@@ -371,8 +429,8 @@ function calculerTotaux() {
 
     document.getElementById("totalFC").textContent = tFC.toLocaleString();
     document.getElementById("totalUSD").textContent = tUSD.toLocaleString();
-    document.getElementById("totalSoustractionFC").textContent = sFC === 0 ? "0" : sFC.toLocaleString();
-    document.getElementById("totalSoustractionUSD").textContent = sUSD === 0 ? "0" : sUSD.toLocaleString();
+    document.getElementById("totalSoustractionFC").textContent = sFC.toLocaleString();
+    document.getElementById("totalSoustractionUSD").textContent = sUSD.toLocaleString();
 
     document.getElementById("soldeFC").textContent = (soldeFC > 0 ? "+" : "") + soldeFC.toLocaleString();
     document.getElementById("soldeUSD").textContent = (soldeUSD > 0 ? "+" : "") + soldeUSD.toLocaleString();
@@ -422,14 +480,17 @@ function validerRencontre() {
     const arch = JSON.parse(JSON.stringify(etat.rencontreActuelle));
     arch.id = Date.now();
     etat.historique.push(arch);
+    etat.numeroRencontre = (etat.rencontreActuelle.numero || etat.numeroRencontre || 1) + 1;
     sauvegarderSansAlerte();
-    alert(`✅ Rencontre validée !\n${bn} a reçu ${sFC.toLocaleString()} FC.`);
+    alert(`✅ Rencontre validée (${formaterNumeroFiche(arch.numero)}) !\n${bn} a reçu ${sFC.toLocaleString()} FC.`);
     afficherMembres();
     afficherHistorique();
     afficherStats();
+    majInfosParametres();
     afficherAccueil();
 }
 
+/* ARCHIVES */
 function archiverRencontreActuelle() {
     sauvegarderSansAlerte();
     const copie = JSON.parse(JSON.stringify(etat.rencontreActuelle));
@@ -459,7 +520,7 @@ function afficherArchives() {
                 <button class="btn-restore" onclick="restaurerArchive(${a.archiveId})">♻️ Restaurer</button>
                 <button class="btn-suppr-hist-inline" onclick="supprimerArchive(${a.archiveId})">🗑️</button>
             </div>
-            <h3>🗄️ ${a.date || "—"} — ${a.beneficiaire || "Sans bénéficiaire"}</h3>
+            <h3>🗄️ ${formaterNumeroFiche(a.numero || 1)} — ${a.date || "—"} — ${a.beneficiaire || "Sans bénéficiaire"}</h3>
             <p>Archivée le : ${a.archiveDate || "—"}</p>
             <p>💰 Total : ${t.toLocaleString()} FC</p>
         `;
@@ -493,6 +554,7 @@ function viderArchives() {
     majInfosParametres();
 }
 
+/* MEMBRES, HISTORIQUE, STATS */
 function afficherMembres() {
     const tb = document.getElementById("tableMembresBody");
     if (!tb) return;
@@ -578,7 +640,7 @@ function afficherHistorique() {
         const t = h.membres.reduce((s, m) => s + m.fc, 0);
         d.innerHTML = `
             <button class="btn-suppr-hist" onclick="supprimerHistorique(${h.id})">🗑️</button>
-            <h3>📅 ${h.date} - ${h.beneficiaire}</h3>
+            <h3>📅 ${formaterNumeroFiche(h.numero || 1)} — ${h.date} - ${h.beneficiaire}</h3>
             <p>👤 ${h.president} | ${h.tresorier}</p>
             <p>💰 Total : ${t.toLocaleString()} FC</p>
             <p class="solde-hist">🎯 Reçu : ${b ? b.fc.toLocaleString() : 0} FC</p>
@@ -612,11 +674,14 @@ function majInfosParametres() {
     const a = document.getElementById("infoMembres");
     const b = document.getElementById("infoRencontres");
     const c = document.getElementById("infoArchives");
+    const n = document.getElementById("infoNumeroFiche");
     if (a) a.textContent = etat.membres.length;
     if (b) b.textContent = etat.historique.length;
     if (c) c.textContent = (etat.archives || []).length;
+    if (n) n.textContent = formaterNumeroFiche(etat.rencontreActuelle.numero || etat.numeroRencontre || 1);
 }
 
+/* SÉCURITÉ */
 function ouvrirModalSecurite() {
     document.getElementById("newUsername").value = etat.securite.username;
     document.getElementById("currentPassword").value = "";
@@ -665,6 +730,7 @@ function reinitialiserMotDePasse() {
     alert("✅ Mot de passe réinitialisé !");
 }
 
+/* IMPORT / EXPORT / PARTAGE */
 function exporterDonnees() {
     sauvegarderSansAlerte();
     const blob = new Blob([JSON.stringify(etat, null, 2)], { type: "application/json" });
@@ -703,15 +769,18 @@ function effacerHistorique() {
 }
 
 function genererMessageRecap() {
+    const numFiche = formaterNumeroFiche(etat.rencontreActuelle.numero || etat.numeroRencontre || 1);
     const date = document.getElementById("dateRencontre").value;
     const b = document.getElementById("beneficiaireSelect").value;
     const p = document.getElementById("presidentInput").value;
     const t = document.getElementById("tresorierInput").value;
     const tFC = document.getElementById("totalFC").textContent;
     const tUSD = document.getElementById("totalUSD").textContent;
+    const subFC = document.getElementById("totalSoustractionFC").textContent;
+    const subUSD = document.getElementById("totalSoustractionUSD").textContent;
     const sFC = document.getElementById("soldeFC").textContent;
     const sUSD = document.getElementById("soldeUSD").textContent;
-    let m = "*💰 REBATE-TSHISANGILU*\n\n📅 Date : " + date + "\n🎯 Bénéficiaire : " + b + "\n👤 Président : " + p + "\n👤 Trésorier : " + t + "\n\n📊 Total : " + tFC + " FC | " + tUSD + " USD\n🎯 Solde : " + sFC + " FC | " + sUSD + " USD\n\n👥 Détail :\n";
+    let m = `*💰 FICHE RISTOURNE ASARPE ${numFiche}*\n\n📅 Date : ${date}\n🎯 Bénéficiaire : ${b}\n👤 Président : ${p}\n👤 Trésorier : ${t}\n\n📊 Total : ${tFC} FC | ${tUSD} USD\n➖ Soustraction : ${subFC} FC | ${subUSD} USD\n🎯 Solde : ${sFC} FC | ${sUSD} USD\n\n👥 Détail :\n`;
     etat.rencontreActuelle.membres.forEach((x, i) => {
         if (x.statut === "PASSE") m += (i + 1) + ". ⏭️ " + x.nom + " (passé)\n";
         else if (x.statut === "RECU") m += (i + 1) + ". 🎁 " + x.nom + " : REÇOIT " + x.fc.toLocaleString() + " FC\n";
@@ -770,84 +839,151 @@ function partagerNatif(m) {
     else copierTexte(m);
 }
 
+/* PDF SELON MODÈLE DEMANDÉ */
 function genererPDF() {
     try {
         if (!window.jspdf || !window.jspdf.jsPDF) { alert("⏳ PDF en chargement."); return; }
         const { jsPDF } = window.jspdf;
         const doc = new jsPDF();
+        const opts = etat.optionsImpression || { police: "helvetica", taille: "normal" };
+        const fontPdf = (opts.police === "times" || opts.police === "courier") ? opts.police : "helvetica";
+        const baseSize = opts.taille === "petit" ? 8.5 : (opts.taille === "grand" ? 11.5 : 10);
+
+        const numFiche = formaterNumeroFiche(etat.rencontreActuelle.numero || etat.numeroRencontre || 1);
         const date = document.getElementById("dateRencontre").value;
         const b = document.getElementById("beneficiaireSelect").value;
-        const p = document.getElementById("presidentInput").value;
-        const t = document.getElementById("tresorierInput").value;
+        const p = document.getElementById("presidentInput").value || "—";
+        const t = document.getElementById("tresorierInput").value || "—";
+
+        doc.setFont(fontPdf, "bold");
         doc.setFillColor(204, 0, 0); doc.rect(0, 0, 210, 20, "F");
-        doc.setTextColor(255, 255, 255); doc.setFontSize(16); doc.setFont("helvetica", "bold");
-        doc.text("REBATE-TSHISANGILU", 105, 13, { align: "center" });
+        doc.setTextColor(255, 255, 255); doc.setFontSize(baseSize + 4);
+        doc.text(`FICHE RISTOURNE ASARPE ${numFiche}`, 105, 13, { align: "center" });
+
         doc.setFillColor(0, 0, 204); doc.rect(0, 20, 210, 25, "F");
-        doc.setFontSize(11);
-        doc.text("Date : " + date, 10, 28); doc.text("Beneficiaire : " + b, 10, 34);
-        doc.text("President : " + p, 10, 40); doc.text("Tresorier : " + t, 110, 28);
-        const rows = etat.rencontreActuelle.membres.map((x, i) => [i + 1, x.nom, x.fc.toLocaleString(), x.usd.toLocaleString(), x.statut || "-"]);
+        doc.setFontSize(baseSize);
+        doc.text("Date : " + date, 10, 28);
+        doc.text("Beneficiaire : " + b, 10, 34);
+        doc.text("President : " + p, 10, 40);
+        doc.text("Tresorier : " + t, 110, 28);
+
+        const rows = etat.rencontreActuelle.membres.map((x, i) => [
+            i + 1, x.nom, Number(x.fc || 0).toLocaleString(), Number(x.usd || 0).toLocaleString(), x.statut || "-"
+        ]);
         if (typeof doc.autoTable === "function") {
-            doc.autoTable({ startY: 50, head: [["N", "NOMS", "FC", "USD", "OBS"]], body: rows, theme: "grid",
+            doc.autoTable({
+                startY: 50,
+                head: [["N", "NOMS", "FC", "USD", "OBS"]],
+                body: rows,
+                theme: "grid",
+                styles: { font: fontPdf, fontSize: baseSize - 0.5, halign: "center" },
                 headStyles: { fillColor: [0, 0, 204], textColor: 255, fontStyle: "bold", halign: "center" },
-                bodyStyles: { halign: "center", fontSize: 10 },
                 alternateRowStyles: { fillColor: [230, 242, 255] }
             });
         }
+
         let y = doc.lastAutoTable ? doc.lastAutoTable.finalY + 5 : 60;
         const tFC = document.getElementById("totalFC").textContent;
         const tUSD = document.getElementById("totalUSD").textContent;
+        const cFC = toSafeNumber(document.getElementById("fraisCaisseFC")?.value).toLocaleString();
+        const cUSD = toSafeNumber(document.getElementById("fraisCaisseUSD")?.value).toLocaleString();
+        const aFC = toSafeNumber(document.getElementById("fraisAdminFC")?.value).toLocaleString();
+        const aUSD = toSafeNumber(document.getElementById("fraisAdminUSD")?.value).toLocaleString();
+        const subFC = document.getElementById("totalSoustractionFC").textContent;
+        const subUSD = document.getElementById("totalSoustractionUSD").textContent;
         const sFC = document.getElementById("soldeFC").textContent;
         const sUSD = document.getElementById("soldeUSD").textContent;
+
+        doc.setFont(fontPdf, "bold");
         doc.setFillColor(204, 0, 0); doc.rect(10, y, 190, 8, "F");
-        doc.setTextColor(255, 255, 255);
-        doc.text("TOTAL COTISATION", 15, y + 5.5); doc.text(tFC + " FC", 130, y + 5.5); doc.text(tUSD + " USD", 165, y + 5.5);
-        y += 15;
-        doc.setFillColor(0, 0, 0); doc.rect(10, y, 190, 15, "F");
-        doc.setTextColor(255, 215, 0); doc.setFontSize(12); doc.setFont("helvetica", "bold");
-        doc.text("SOLDE BENEFICIAIRE", 15, y + 6); doc.setFontSize(14); doc.text(sFC + " FC  |  " + sUSD + " USD", 15, y + 12);
-        doc.save("REBATE_" + date.replace(/\//g, "-") + "_" + b.replace(/\s/g, "_") + ".pdf");
+        doc.setTextColor(255, 255, 255); doc.setFontSize(baseSize);
+        doc.text("TOTAL COTISATION", 15, y + 5.5);
+        doc.text(tFC + " FC", 130, y + 5.5);
+        doc.text(tUSD + " USD", 165, y + 5.5);
+
+        y += 12;
+        doc.setFillColor(0, 0, 204); doc.rect(10, y, 190, 24, "F");
+        doc.setTextColor(255, 255, 255); doc.setFontSize(baseSize - 0.5);
+        doc.text("SOUSTRACTION", 105, y + 5.5, { align: "center" });
+        doc.text(`CAISSE : ${cFC} FC | ${cUSD} USD`, 15, y + 12);
+        doc.text(`ADMINISTRATION : ${aFC} FC | ${aUSD} USD`, 15, y + 17.5);
+        doc.text(`TOTAL SOUSTRACTION : ${subFC} FC | ${subUSD} USD`, 15, y + 22.5);
+
+        y += 28;
+        doc.setFillColor(0, 0, 0); doc.rect(10, y, 190, 16, "F");
+        doc.setTextColor(255, 215, 0); doc.setFontSize(baseSize + 1);
+        doc.text("SOLDE BENEFICIAIRE", 15, y + 6.5);
+        doc.text(sFC + " FC  |  " + sUSD + " USD", 15, y + 13);
+
+        y += 26;
+        doc.setTextColor(0, 0, 0); doc.setFontSize(baseSize);
+        doc.line(15, y, 90, y);
+        doc.line(120, y, 195, y);
+        doc.text("TRESORIER", 52.5, y + 5, { align: "center" });
+        doc.text(t, 52.5, y + 10, { align: "center" });
+        doc.text("PRESIDENTE", 157.5, y + 5, { align: "center" });
+        doc.text(p, 157.5, y + 10, { align: "center" });
+
+        doc.save(`FICHE_RISTOURNE_ASARPE_${numFiche}_${date}.pdf`);
         alert("✅ PDF généré !");
     } catch (e) { alert("❌ Erreur : " + e.message); }
 }
 
+/* WORD SELON MODÈLE DEMANDÉ */
 function genererWord() {
     try {
         if (typeof window.docx === "undefined") { alert("⏳ Word en chargement."); return; }
         const { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, AlignmentType } = window.docx;
+        const opts = etat.optionsImpression || { police: "helvetica", taille: "normal" };
+        const fontWord = opts.police === "times" ? "Georgia" : (opts.police === "courier" ? "Courier New" : "Calibri");
+        const sizeHalfPt = opts.taille === "petit" ? 18 : (opts.taille === "grand" ? 26 : 22);
+
+        const numFiche = formaterNumeroFiche(etat.rencontreActuelle.numero || etat.numeroRencontre || 1);
         const date = document.getElementById("dateRencontre").value;
         const b = document.getElementById("beneficiaireSelect").value;
-        const p = document.getElementById("presidentInput").value;
-        const t = document.getElementById("tresorierInput").value;
+        const p = document.getElementById("presidentInput").value || "—";
+        const t = document.getElementById("tresorierInput").value || "—";
         const tFC = document.getElementById("totalFC").textContent;
+        const tUSD = document.getElementById("totalUSD").textContent;
+        const subFC = document.getElementById("totalSoustractionFC").textContent;
+        const subUSD = document.getElementById("totalSoustractionUSD").textContent;
         const sFC = document.getElementById("soldeFC").textContent;
-        const titre = new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: "REBATE-TSHISANGILU", bold: true, size: 32, color: "CC0000" })] });
-        const infos = new Paragraph({ spacing: { before: 200, after: 200 }, children: [
-            new TextRun({ text: "Date : " + date + "\nBeneficiaire : " + b + "\nPresident : " + p + "      Tresorier : " + t + "\n" })
-        ]});
+        const sUSD = document.getElementById("soldeUSD").textContent;
+
+        const titre = new Paragraph({
+            alignment: AlignmentType.CENTER,
+            children: [new TextRun({ text: `FICHE RISTOURNE ASARPE ${numFiche}`, bold: true, size: sizeHalfPt + 8, color: "CC0000", font: fontWord })]
+        });
+        const infos = new Paragraph({
+            spacing: { before: 200, after: 200 },
+            children: [new TextRun({ text: `Date : ${date}\nBeneficiaire : ${b}\nPresident : ${p}      Tresorier : ${t}`, size: sizeHalfPt, font: fontWord })]
+        });
         const rows = etat.rencontreActuelle.membres.map((x, i) => new TableRow({ children: [
-            new TableCell({ children: [new Paragraph(String(i + 1))] }),
-            new TableCell({ children: [new Paragraph(x.nom)] }),
-            new TableCell({ children: [new Paragraph(x.fc.toLocaleString())] }),
-            new TableCell({ children: [new Paragraph(x.usd.toLocaleString())] }),
-            new TableCell({ children: [new Paragraph(x.statut || "-")] })
+            new TableCell({ children: [new Paragraph({ children: [new TextRun({ text: String(i + 1), font: fontWord, size: sizeHalfPt })] })] }),
+            new TableCell({ children: [new Paragraph({ children: [new TextRun({ text: x.nom, font: fontWord, size: sizeHalfPt })] })] }),
+            new TableCell({ children: [new Paragraph({ children: [new TextRun({ text: Number(x.fc || 0).toLocaleString(), font: fontWord, size: sizeHalfPt })] })] }),
+            new TableCell({ children: [new Paragraph({ children: [new TextRun({ text: Number(x.usd || 0).toLocaleString(), font: fontWord, size: sizeHalfPt })] })] }),
+            new TableCell({ children: [new Paragraph({ children: [new TextRun({ text: x.statut || "-", font: fontWord, size: sizeHalfPt })] })] })
         ]}));
         const tab = new Table({ width: { size: 100, type: WidthType.PERCENTAGE }, rows: [
             new TableRow({ tableHeader: true, children: [
-                new TableCell({ children: [new Paragraph("N")] }),
-                new TableCell({ children: [new Paragraph("NOMS")] }),
-                new TableCell({ children: [new Paragraph("FC")] }),
-                new TableCell({ children: [new Paragraph("USD")] }),
-                new TableCell({ children: [new Paragraph("OBS")] })
+                new TableCell({ children: [new Paragraph({ children: [new TextRun({ text: "N", bold: true, font: fontWord, size: sizeHalfPt })] })] }),
+                new TableCell({ children: [new Paragraph({ children: [new TextRun({ text: "NOMS", bold: true, font: fontWord, size: sizeHalfPt })] })] }),
+                new TableCell({ children: [new Paragraph({ children: [new TextRun({ text: "FC", bold: true, font: fontWord, size: sizeHalfPt })] })] }),
+                new TableCell({ children: [new Paragraph({ children: [new TextRun({ text: "USD", bold: true, font: fontWord, size: sizeHalfPt })] })] }),
+                new TableCell({ children: [new Paragraph({ children: [new TextRun({ text: "OBS", bold: true, font: fontWord, size: sizeHalfPt })] })] })
             ]}),
             ...rows
         ]});
-        const tot = new Paragraph({ spacing: { before: 300 }, children: [new TextRun({ text: "TOTAL : " + tFC + " FC", bold: true })] });
-        const sol = new Paragraph({ spacing: { before: 300 }, alignment: AlignmentType.CENTER, children: [new TextRun({ text: "SOLDE : " + sFC + " FC", bold: true, size: 28, color: "CC0000" })] });
-        const doc = new Document({ sections: [{ children: [titre, infos, tab, tot, sol] }] });
+        const tot = new Paragraph({ spacing: { before: 200 }, children: [new TextRun({ text: `TOTAL COTISATION : ${tFC} FC | ${tUSD} USD`, bold: true, color: "CC0000", font: fontWord, size: sizeHalfPt })] });
+        const sou = new Paragraph({ spacing: { before: 150 }, children: [new TextRun({ text: `SOUSTRACTION : ${subFC} FC | ${subUSD} USD`, bold: true, color: "0000CC", font: fontWord, size: sizeHalfPt })] });
+        const sol = new Paragraph({ spacing: { before: 200 }, alignment: AlignmentType.CENTER, children: [new TextRun({ text: `SOLDE BENEFICIAIRE : ${sFC} FC | ${sUSD} USD`, bold: true, size: sizeHalfPt + 6, font: fontWord })] });
+        const sig = new Paragraph({ spacing: { before: 300 }, children: [new TextRun({ text: `TRESORIER : ${t}          PRESIDENTE : ${p}`, bold: true, font: fontWord, size: sizeHalfPt })] });
+
+        const doc = new Document({ sections: [{ children: [titre, infos, tab, tot, sou, sol, sig] }] });
         Packer.toBlob(doc).then(blob => {
-            if (typeof saveAs === "function") saveAs(blob, "REBATE_" + date.replace(/\//g, "-") + "_" + b.replace(/\s/g, "_") + ".docx");
-            else { const u = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = u; a.download = "rebate.docx"; a.click(); }
+            if (typeof saveAs === "function") saveAs(blob, `FICHE_RISTOURNE_ASARPE_${numFiche}_${date}.docx`);
+            else { const u = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = u; a.download = "fiche_asarpe.docx"; a.click(); }
             alert("✅ Word généré !");
         });
     } catch (e) { alert("❌ Erreur : " + e.message); }
@@ -855,13 +991,15 @@ function genererWord() {
 
 function nouvelleRencontre() {
     if (!confirm("Créer une nouvelle rencontre ?")) return;
+    etat.numeroRencontre = (etat.rencontreActuelle.numero || etat.numeroRencontre || 1) + 1;
+    etat.rencontreActuelle.numero = etat.numeroRencontre;
     etat.rencontreActuelle.membres.forEach(m => { m.fc = 0; m.usd = 0; m.statut = ""; m.aPasseLeTour = false; });
     const p = etat.membres.find(m => m.totalRecuFC === 0);
     if (p) etat.rencontreActuelle.beneficiaire = p.nom;
     etat.rencontreActuelle.date = new Date().toISOString().split("T")[0];
     sauvegarderSansAlerte();
     init();
-    alert("🆕 Nouvelle rencontre prête !");
+    alert(`🆕 Nouvelle rencontre prête (${formaterNumeroFiche(etat.rencontreActuelle.numero)}) !`);
 }
 
 function sauvegarder() { mettreAJourSignatures(); sauvegarderSansAlerte(); alert("💾 Sauvegardé !"); }
@@ -891,4 +1029,7 @@ function reinitialiser() {
     location.reload();
 }
 
-function exporterPDF() { window.print(); }
+function exporterPDF() {
+    appliquerOptionsImpressionDOM();
+    window.print();
+}
