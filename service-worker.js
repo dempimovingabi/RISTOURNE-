@@ -1,4 +1,4 @@
-const CACHE_NAME = "rebate-tshisangilu-v8";
+const CACHE_NAME = "rebate-tshisangilu-v9";
 const FICHIERS_CACHE = [
     "./",
     "./index.html",
