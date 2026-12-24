@@ -1,6 +1,9 @@
 const STORAGE_KEY = "rebate_tshisangilu_V1";
 const BACKUP_KEY = "rebate_tshisangilu_backup_V1";
 
+const MIN_TAILLE_POLICE = 1;
+const MAX_TAILLE_POLICE = 24;
+
 const MAP_POLICES_PDF = {
     arial: "helvetica",
     calibri: "helvetica",
@@ -30,6 +33,12 @@ const MAP_POLICES_WORD = {
     century: "Century Gothic",
     impact: "Impact"
 };
+
+function normaliserTaillePolice(val) {
+    const n = parseInt(val, 10);
+    if (!Number.isFinite(n)) return 12;
+    return Math.min(MAX_TAILLE_POLICE, Math.max(MIN_TAILLE_POLICE, n));
+}
 
 let etat = {
     numeroRencontre: 1,
@@ -110,9 +119,12 @@ function basculerOeil(inputId, btn) {
     try {
         const input = document.getElementById(inputId);
         if (!input) return;
-        const estCache = input.getAttribute("type") === "password" || input.type === "password";
-        input.type = estCache ? "text" : "password";
-        if (btn) btn.textContent = estCache ? "🙈" : "👁️";
+        const estCache = (input.getAttribute("type") || input.type) === "password";
+        const nouveauType = estCache ? "text" : "password";
+        input.type = nouveauType;
+        input.setAttribute("type", nouveauType);
+        const bouton = btn || input.parentElement?.querySelector(".btn-oeil");
+        if (bouton) bouton.textContent = estCache ? "🙈" : "👁️";
     } catch (e) {
         console.error(e);
     }
@@ -128,8 +140,25 @@ function fermerModal(id) {
 function ouvrirModalTutoriel() {
     const modal = document.getElementById("modalTutoriel");
     if (!modal) return;
-    modal.style.zIndex = "3000";
+    modal.style.zIndex = "4000";
     modal.classList.add("active");
+}
+
+function peuplerSelectTailles(selectEl, valeurActuelle) {
+    if (!selectEl) return;
+    const existantes = new Set(Array.from(selectEl.options).map(o => parseInt(o.value, 10)));
+    for (let t = MIN_TAILLE_POLICE; t <= MAX_TAILLE_POLICE; t++) {
+        if (!existantes.has(t)) {
+            const opt = document.createElement("option");
+            opt.value = String(t);
+            opt.textContent = t === 12 ? "12 (Normal)" : t === 24 ? "24 (Grand)" : String(t);
+            selectEl.appendChild(opt);
+        }
+    }
+    const optionsTriees = Array.from(selectEl.options).sort((a, b) => parseInt(a.value, 10) - parseInt(b.value, 10));
+    selectEl.innerHTML = "";
+    optionsTriees.forEach(o => selectEl.appendChild(o));
+    selectEl.value = String(normaliserTaillePolice(valeurActuelle));
 }
 
 function ouvrirModalOptionsImpression() {
@@ -137,13 +166,10 @@ function ouvrirModalOptionsImpression() {
     const p = document.getElementById("optPolice");
     const t = document.getElementById("optTaille");
     if (p) p.value = MAP_POLICES_WORD[opts.police] ? opts.police : "arial";
-    if (t) {
-        const num = Math.min(24, Math.max(8, parseInt(opts.taille, 10) || 12));
-        t.value = String(num);
-    }
+    peuplerSelectTailles(t, opts.taille);
     const modal = document.getElementById("modalImpression");
     if (!modal) return;
-    modal.style.zIndex = "3000";
+    modal.style.zIndex = "4000";
     modal.classList.add("active");
 }
 
@@ -154,13 +180,13 @@ function appliquerOptionsImpressionDOM() {
     Object.keys(MAP_POLICES_WORD).forEach(k => zone.classList.remove("police-" + k));
     const key = MAP_POLICES_WORD[opts.police] ? opts.police : "arial";
     zone.classList.add("police-" + key);
-    const tailleNum = Math.min(24, Math.max(8, parseInt(opts.taille, 10) || 12));
+    const tailleNum = normaliserTaillePolice(opts.taille);
     zone.style.fontSize = tailleNum + "px";
 }
 
 function enregistrerOptionsImpression() {
     const police = document.getElementById("optPolice")?.value || "arial";
-    const taille = Math.min(24, Math.max(8, parseInt(document.getElementById("optTaille")?.value, 10) || 12));
+    const taille = normaliserTaillePolice(document.getElementById("optTaille")?.value);
     etat.optionsImpression = { police, taille };
     appliquerOptionsImpressionDOM();
     sauvegarderSansAlerte();
@@ -187,6 +213,25 @@ document.addEventListener("keydown", e => {
         fermerModal("modalOublie");
         fermerModal("modalTutoriel");
         fermerModal("modalImpression");
+    }
+});
+
+/* Délégation de secours pour éviter tout blocage si un attribut onclick est ignoré */
+document.addEventListener("click", function(e) {
+    const btnOeil = e.target.closest(".btn-oeil");
+    if (btnOeil) {
+        const wrapper = btnOeil.closest(".password-wrapper");
+        const input = wrapper ? wrapper.querySelector("input") : null;
+        if (input && input.id) {
+            e.preventDefault();
+            basculerOeil(input.id, btnOeil);
+        }
+        return;
+    }
+    const btnForgot = e.target.closest("#btnMotDePasseOublie, .login-forgot-btn");
+    if (btnForgot) {
+        e.preventDefault();
+        ouvrirModalMotDePasseOublie();
     }
 });
 
@@ -310,7 +355,11 @@ function chargerEtatDepuisStockage() {
         etat = {
             ...etat,
             ...d,
-            optionsImpression: { ...etat.optionsImpression, ...(d.optionsImpression || {}) },
+            optionsImpression: {
+                ...etat.optionsImpression,
+                ...(d.optionsImpression || {}),
+                taille: normaliserTaillePolice((d.optionsImpression && d.optionsImpression.taille) || etat.optionsImpression.taille)
+            },
             rencontreActuelle: { ...etat.rencontreActuelle, ...(d.rencontreActuelle || {}) },
             securite: { ...etat.securite, ...(d.securite || {}) },
             historique: Array.isArray(d.historique) ? d.historique : [],
@@ -353,6 +402,7 @@ function init() {
         document.getElementById("fraisAdminFC").value = toSafeNumber(etat.rencontreActuelle.fraisAdminFC);
         document.getElementById("fraisAdminUSD").value = toSafeNumber(etat.rencontreActuelle.fraisAdminUSD);
     }
+    peuplerSelectTailles(document.getElementById("optTaille"), etat.optionsImpression?.taille);
     mettreAJourTitreFiche();
     appliquerOptionsImpressionDOM();
     genererTableau();
@@ -799,7 +849,7 @@ function ouvrirModalSecurite() {
     document.getElementById("secretAnswer").value = "";
     const modal = document.getElementById("modalSecurite");
     if (!modal) return;
-    modal.style.zIndex = "3000";
+    modal.style.zIndex = "4000";
     modal.classList.add("active");
 }
 
@@ -830,9 +880,9 @@ function ouvrirModalMotDePasseOublie() {
         if (txt) txt.textContent = "Question : " + q + " (code de secours : REBATE-RESET)";
         const rIn = document.getElementById("resetAnswerInput");
         const pIn = document.getElementById("resetNewPassword");
-        if (rIn) rIn.value = "";
-        if (pIn) pIn.value = "";
-        modal.style.zIndex = "3000";
+        if (rIn) { rIn.value = ""; rIn.type = "password"; }
+        if (pIn) { pIn.value = ""; pIn.type = "password"; }
+        modal.style.zIndex = "4000";
         modal.classList.add("active");
     } catch (e) {
         alert("Erreur ouverture mot de passe oublié : " + e.message);
@@ -840,8 +890,8 @@ function ouvrirModalMotDePasseOublie() {
 }
 
 function reinitialiserMotDePasse() {
-    const rep = document.getElementById("resetAnswerInput").value.trim().toLowerCase();
-    const np = document.getElementById("resetNewPassword").value;
+    const rep = (document.getElementById("resetAnswerInput")?.value || "").trim().toLowerCase();
+    const np = document.getElementById("resetNewPassword")?.value || "";
     const bonneRep = (etat.securite.reponse || "").toLowerCase();
     const codeSecours = (etat.securite.codeSecours || "REBATE-RESET").toLowerCase();
     if (!rep || (rep !== bonneRep && rep !== codeSecours)) { alert("❌ Réponse ou code incorrect."); return; }
@@ -969,7 +1019,7 @@ function genererPDF() {
         const doc = new jsPDF();
         const opts = etat.optionsImpression || { police: "arial", taille: 12 };
         const fontPdf = MAP_POLICES_PDF[opts.police] || "helvetica";
-        const baseSize = Math.min(24, Math.max(8, parseInt(opts.taille, 10) || 12));
+        const baseSize = normaliserTaillePolice(opts.taille);
 
         const numFiche = formaterNumeroFiche(etat.rencontreActuelle.numero || etat.numeroRencontre || 1);
         const date = document.getElementById("dateRencontre").value;
@@ -998,7 +1048,7 @@ function genererPDF() {
                 head: [["N", "NOMS", "FC", "USD", "OBS"]],
                 body: rows,
                 theme: "grid",
-                styles: { font: fontPdf, fontSize: Math.max(7, baseSize - 1), halign: "center" },
+                styles: { font: fontPdf, fontSize: Math.max(6, baseSize - 1), halign: "center" },
                 headStyles: { fillColor: [0, 0, 204], textColor: 255, fontStyle: "bold", halign: "center" },
                 alternateRowStyles: { fillColor: [230, 242, 255] }
             });
@@ -1025,7 +1075,7 @@ function genererPDF() {
 
         y += 12;
         doc.setFillColor(0, 0, 204); doc.rect(10, y, 190, 24, "F");
-        doc.setTextColor(255, 255, 255); doc.setFontSize(Math.max(7, baseSize - 1));
+        doc.setTextColor(255, 255, 255); doc.setFontSize(Math.max(6, baseSize - 1));
         doc.text("SOUSTRACTION", 105, y + 5.5, { align: "center" });
         doc.text(`CAISSE : ${cFC} FC | ${cUSD} USD`, 15, y + 12);
         doc.text(`ADMINISTRATION : ${aFC} FC | ${aUSD} USD`, 15, y + 17.5);
@@ -1058,7 +1108,7 @@ function genererWord() {
         const { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, AlignmentType } = window.docx;
         const opts = etat.optionsImpression || { police: "arial", taille: 12 };
         const fontWord = MAP_POLICES_WORD[opts.police] || "Arial";
-        const sizeHalfPt = Math.min(24, Math.max(8, parseInt(opts.taille, 10) || 12)) * 2;
+        const sizeHalfPt = normaliserTaillePolice(opts.taille) * 2;
 
         const numFiche = formaterNumeroFiche(etat.rencontreActuelle.numero || etat.numeroRencontre || 1);
         const date = document.getElementById("dateRencontre").value;
