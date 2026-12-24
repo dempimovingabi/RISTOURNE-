@@ -40,6 +40,8 @@
     <button onclick="naviguerDepuisMenu('onglet-stats', 'tab-stats')">📊 Statistiques</button>
     <button onclick="naviguerDepuisMenu('onglet-parametres', 'tab-parametres')">⚙️ Paramètres</button>
     <hr class="drawer-sep">
+    <button onclick="fermerMenuHamburger(); ouvrirModalTutoriel();">📖 Tutoriel</button>
+    <button onclick="fermerMenuHamburger(); ouvrirModalOptionsImpression();">🖨️ Option d'impression</button>
     <button onclick="fermerMenuHamburger(); sauvegarder();">💾 Sauvegarder maintenant</button>
     <button onclick="fermerMenuHamburger(); ouvrirModalSecurite();">🔑 Changer mot de passe</button>
     <button onclick="fermerMenuHamburger(); ouvrirModalMotDePasseOublie();">🆘 Mot de passe oublié</button>
@@ -101,6 +103,7 @@
 </div>
 <div class="header-right">
   <span id="badgeConnexionAccueil" class="badge-offline">📡 Vérif...</span>
+  <button onclick="ouvrirModalTutoriel()" class="btn-deconnexion">📖 Tutoriel</button>
   <button onclick="seDeconnecter()" class="btn-deconnexion">🚪 Déconnexion</button>
 </div>
 </header>
@@ -131,7 +134,7 @@
 
 <!-- APP -->
 <div id="ecran-app" class="ecran">
-<nav class="tabs">
+<nav class="tabs no-print">
 <button type="button" class="tab-btn tab-hamburger" onclick="ouvrirMenuHamburger()" aria-label="Menu">☰</button>
 <button id="tab-accueil" class="tab-btn tab-accueil" onclick="retourAccueil()">🏠</button>
 <button id="tab-rencontre" class="tab-btn active" onclick="ouvrirOnglet('onglet-rencontre', this)">📅 Rencontre</button>
@@ -143,7 +146,8 @@
 </nav>
 
 <div id="onglet-rencontre" class="onglet active">
-<header><h1>FICHE DE RISTOURNE</h1></header>
+<div id="zoneFicheImprimable">
+<header><h1 id="titreFicheRistourne">FICHE RISTOURNE ASARPE N°001</h1></header>
 <section class="dashboard">
 <div class="info-card">
 <p>📅 Date : <input type="date" id="dateRencontre" value="2026-08-22"></p>
@@ -154,9 +158,9 @@
 </section>
 <section class="table-container">
 <table id="tableRistourne">
-<thead><tr><th>N°</th><th>NOMS</th><th>FC</th><th>USD</th><th>OBS</th><th>Action</th></tr></thead>
+<thead><tr><th>N°</th><th>NOMS</th><th>FC</th><th>USD</th><th>OBS</th><th class="no-print">Action</th></tr></thead>
 <tbody id="tableBody"></tbody>
-<tfoot><tr class="total-row"><td colspan="2">TOTAL COTISATION</td><td id="totalFC">0</td><td id="totalUSD">0</td><td colspan="2"></td></tr></tfoot>
+<tfoot><tr class="total-row"><td colspan="2">TOTAL COTISATION</td><td id="totalFC">0</td><td id="totalUSD">0</td><td colspan="2" class="no-print"></td></tr></tfoot>
 </table>
 </section>
 <section class="soustraction">
@@ -186,16 +190,20 @@
 <div><p>TRÉSORIER</p><p><strong id="signatureTresorier">—</strong></p></div>
 <div><p>PRÉSIDENTE</p><p><strong id="signaturePresident">—</strong></p></div>
 </section>
-<div class="actions">
+</div>
+
+<div class="actions no-print">
 <button onclick="validerRencontre()" class="btn-success">✅ Valider</button>
 <button onclick="archiverRencontreActuelle()" class="btn-archive">🗄️ Archiver</button>
+<button onclick="ouvrirModalOptionsImpression()" class="btn-secondary">🖨️ Option d'impression</button>
 <button onclick="genererPDF()" class="btn-danger">📄 PDF</button>
 <button onclick="genererWord()" class="btn-word">📝 Word</button>
 <button onclick="exporterPDF()">🖨️ Imprimer</button>
+<button onclick="ouvrirModalTutoriel()" class="btn-info">📖 Tutoriel</button>
 <button onclick="nouvelleRencontre()">🆕 Nouvelle</button>
 <button onclick="sauvegarder()">💾 Sauvegarder</button>
 </div>
-<div class="share-section">
+<div class="share-section no-print">
 <h3>📤 PARTAGER LE RÉCAPITULATIF</h3>
 <div class="share-buttons">
 <button onclick="ouvrirWhatsApp(genererMessageRecap())" class="btn-whatsapp">📱 WhatsApp</button>
@@ -257,6 +265,11 @@
 <button onclick="ouvrirModalSecurite()" class="btn-warning">🔑 Changer mot de passe</button>
 <button onclick="ouvrirModalMotDePasseOublie()" class="btn-secondary">🆘 Mot de passe oublié</button>
 </div>
+<div class="param-section info">
+<h3>📖 Aide & Impression</h3>
+<button onclick="ouvrirModalTutoriel()" class="btn-info">📖 Tutoriel</button>
+<button onclick="ouvrirModalOptionsImpression()" class="btn-secondary">🖨️ Option d'impression</button>
+</div>
 <div class="param-section">
 <h3>💾 Sauvegarde</h3>
 <p>Exportez ou importez vos données (fonctionne hors connexion).</p>
@@ -272,10 +285,57 @@
 <div class="param-section info">
 <h3>ℹ️ Info</h3>
 <p><strong>Application :</strong> REBATE-TSHISANGILU</p>
-<p><strong>Version :</strong> 1.4 (Hors connexion + Archives)</p>
+<p><strong>Version :</strong> 1.5 (ASARPE + Tutoriel + Options Impression)</p>
+<p><strong>Prochain numéro :</strong> <span id="infoNumeroFiche">N°001</span></p>
 <p><strong>Membres :</strong> <span id="infoMembres">0</span></p>
 <p><strong>Rencontres :</strong> <span id="infoRencontres">0</span></p>
 <p><strong>Archives :</strong> <span id="infoArchives">0</span></p>
+</div>
+</div>
+</div>
+
+<!-- MODAL TUTORIEL -->
+<div id="modalTutoriel" class="modal">
+<div class="modal-content modal-large">
+<h3>📖 Tutoriel — REBATE-TSHISANGILU</h3>
+<div class="tuto-liste">
+  <p><strong>1. Membres :</strong> Ajoutez les membres dans l'onglet <em>Membres</em>.</p>
+  <p><strong>2. Rencontre :</strong> Choisissez la date, le bénéficiaire, le président et le trésorier. Le numéro <code>FICHE RISTOURNE ASARPE N°...</code> avance automatiquement à chaque nouvelle rencontre.</p>
+  <p><strong>3. Soustraction & Solde :</strong> Saisissez Caisse et Administration (FC/USD). Le solde bénéficiaire se calcule automatiquement.</p>
+  <p><strong>4. Option d'impression :</strong> Choisissez la police et la taille avant de générer <strong>PDF</strong>, <strong>Word</strong> ou <strong>Imprimer</strong>.</p>
+  <p><strong>5. Validation & Archives :</strong> Cliquez sur <em>Valider</em> pour enregistrer dans l'historique, ou <em>Archiver</em> pour conserver un brouillon.</p>
+</div>
+<div class="modal-actions">
+<button onclick="fermerModal('modalTutoriel')" class="btn-success">✅ Compris</button>
+</div>
+</div>
+</div>
+
+<!-- MODAL OPTIONS D'IMPRESSION -->
+<div id="modalImpression" class="modal">
+<div class="modal-content">
+<h3>🖨️ Option d'impression</h3>
+<div style="text-align:left; margin-bottom:10px;">
+<label>Police (PDF / Word / Impression)</label>
+<select id="optPolice" class="modal-input">
+  <option value="helvetica">Arial / Helvetica (Calibri Word)</option>
+  <option value="times">Times New Roman (Georgia Word)</option>
+  <option value="courier">Courier / Monospace</option>
+</select>
+</div>
+<div style="text-align:left; margin-bottom:10px;">
+<label>Taille du texte</label>
+<select id="optTaille" class="modal-input">
+  <option value="petit">Petit</option>
+  <option value="normal">Normal</option>
+  <option value="grand">Grand</option>
+</select>
+</div>
+<div class="modal-actions">
+<button onclick="enregistrerOptionsImpression()" class="btn-success">💾 Appliquer</button>
+<button onclick="enregistrerOptionsImpression(); genererPDF();" class="btn-danger">📄 PDF</button>
+<button onclick="enregistrerOptionsImpression(); genererWord();" class="btn-word">📝 Word</button>
+<button onclick="fermerModal('modalImpression')" class="btn-warning">❌ Fermer</button>
 </div>
 </div>
 </div>
