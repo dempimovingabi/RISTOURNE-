@@ -216,12 +216,20 @@ td input[type="number"], td input[type="text"] { width: 100%; border: none; back
 .btn-suppr-hist-inline { background: #cc0000; color: #fff; border: none; border-radius: 4px; padding: 4px 8px; cursor: pointer; font-size: 11px; }
 .accueil-btn-archives { border-top-color: #4b0082; }
 
-/* TAILLES D'IMPRESSION / APERÇU */
-#zoneFicheImprimable.taille-petit { font-size: 11px; }
-#zoneFicheImprimable.taille-normal { font-size: 14px; }
-#zoneFicheImprimable.taille-grand { font-size: 17px; }
-#zoneFicheImprimable.police-times, #zoneFicheImprimable.police-times * { font-family: "Times New Roman", Georgia, serif; }
-#zoneFicheImprimable.police-courier, #zoneFicheImprimable.police-courier * { font-family: "Courier New", monospace; }
+/* POLICES & TAILLES D'IMPRESSION / APERÇU */
+#zoneFicheImprimable * { font-family: inherit; }
+#zoneFicheImprimable.police-arial     { font-family: Arial, Helvetica, sans-serif; }
+#zoneFicheImprimable.police-calibri   { font-family: Calibri, "Segoe UI", Arial, sans-serif; }
+#zoneFicheImprimable.police-times     { font-family: "Times New Roman", Times, serif; }
+#zoneFicheImprimable.police-georgia   { font-family: Georgia, serif; }
+#zoneFicheImprimable.police-verdana   { font-family: Verdana, Geneva, sans-serif; }
+#zoneFicheImprimable.police-tahoma    { font-family: Tahoma, Geneva, sans-serif; }
+#zoneFicheImprimable.police-trebuchet { font-family: "Trebuchet MS", sans-serif; }
+#zoneFicheImprimable.police-courier   { font-family: "Courier New", Courier, monospace; }
+#zoneFicheImprimable.police-garamond  { font-family: Garamond, "Times New Roman", serif; }
+#zoneFicheImprimable.police-palatino  { font-family: "Palatino Linotype", "Book Antiqua", Palatino, serif; }
+#zoneFicheImprimable.police-century   { font-family: "Century Gothic", Arial, sans-serif; }
+#zoneFicheImprimable.police-impact    { font-family: Impact, "Arial Black", sans-serif; }
 
 @media (min-width: 600px) {
 .stats-grid, .accueil-stats { grid-template-columns: repeat(3, 1fr); }
