@@ -285,7 +285,7 @@
 <div class="param-section info">
 <h3>ℹ️ Info</h3>
 <p><strong>Application :</strong> REBATE-TSHISANGILU</p>
-<p><strong>Version :</strong> 1.6 (Ordre alphabétique + ASARPE)</p>
+<p><strong>Version :</strong> 1.7 (12 polices + Taille 8-24 + Tri A-Z)</p>
 <p><strong>Prochain numéro :</strong> <span id="infoNumeroFiche">N°001</span></p>
 <p><strong>Membres :</strong> <span id="infoMembres">0</span></p>
 <p><strong>Rencontres :</strong> <span id="infoRencontres">0</span></p>
@@ -302,7 +302,7 @@
   <p><strong>1. Membres :</strong> Saisissez les noms même en désordre ; dès la confirmation, ils sont classés automatiquement par ordre alphabétique.</p>
   <p><strong>2. Rencontre :</strong> Choisissez la date, le bénéficiaire, le président et le trésorier. Le numéro <code>FICHE RISTOURNE ASARPE N°...</code> avance automatiquement.</p>
   <p><strong>3. Soustraction & Solde :</strong> Saisissez Caisse et Administration (FC/USD). Le solde bénéficiaire se calcule automatiquement.</p>
-  <p><strong>4. Option d'impression :</strong> Choisissez la police et la taille avant PDF, Word ou Imprimer.</p>
+  <p><strong>4. Option d'impression :</strong> Choisissez parmi 12 polices et une taille de 8 à 24 avant PDF, Word ou Imprimer.</p>
   <p><strong>5. Validation & Archives :</strong> Validez pour enregistrer dans l'historique ou archivez pour conserver un brouillon.</p>
 </div>
 <div class="modal-actions">
@@ -316,19 +316,38 @@
 <div class="modal-content">
 <h3>🖨️ Option d'impression</h3>
 <div style="text-align:left; margin-bottom:10px;">
-<label>Police (PDF / Word / Impression)</label>
+<label>Police (12 choix — PDF / Word / Impression)</label>
 <select id="optPolice" class="modal-input">
-  <option value="helvetica">Arial / Helvetica (Calibri Word)</option>
-  <option value="times">Times New Roman (Georgia Word)</option>
-  <option value="courier">Courier / Monospace</option>
+  <option value="arial">1. Arial</option>
+  <option value="calibri">2. Calibri</option>
+  <option value="times">3. Times New Roman</option>
+  <option value="georgia">4. Georgia</option>
+  <option value="verdana">5. Verdana</option>
+  <option value="tahoma">6. Tahoma</option>
+  <option value="trebuchet">7. Trebuchet MS</option>
+  <option value="courier">8. Courier New</option>
+  <option value="garamond">9. Garamond</option>
+  <option value="palatino">10. Palatino Linotype</option>
+  <option value="century">11. Century Gothic</option>
+  <option value="impact">12. Impact</option>
 </select>
 </div>
 <div style="text-align:left; margin-bottom:10px;">
-<label>Taille du texte</label>
+<label>Taille du texte (8 à 24)</label>
 <select id="optTaille" class="modal-input">
-  <option value="petit">Petit</option>
-  <option value="normal">Normal</option>
-  <option value="grand">Grand</option>
+  <option value="8">8</option>
+  <option value="9">9</option>
+  <option value="10">10</option>
+  <option value="11">11</option>
+  <option value="12" selected>12 (Normal)</option>
+  <option value="13">13</option>
+  <option value="14">14</option>
+  <option value="15">15</option>
+  <option value="16">16</option>
+  <option value="18">18</option>
+  <option value="20">20</option>
+  <option value="22">22</option>
+  <option value="24">24 (Grand)</option>
 </select>
 </div>
 <div class="modal-actions">
