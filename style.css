@@ -70,7 +70,6 @@ body { background-color: #f4f4f4; padding: 0; font-size: 14px; }
 .accueil-btn-historique { border-top-color: #cc6600; }
 .accueil-btn-stats { border-top-color: #cc00cc; }
 .accueil-btn-parametres { border-top-color: #666; }
-.accueil-btn-deconnexion { border-top-color: #cc0000; color: #cc0000; }
 
 #ecran-app { padding: 0; }
 .tabs { display: flex; background-color: #333; overflow-x: auto; position: sticky; top: 0; z-index: 100; }
@@ -116,6 +115,7 @@ td input[type="number"], td input[type="text"] { width: 100%; border: none; back
 .btn-danger { background-color: #cc0000 !important; }
 .btn-warning { background-color: #cc6600 !important; }
 .btn-word { background-color: #2B579A !important; }
+.btn-info { background-color: #0077b6 !important; }
 
 .share-section { background: white; border-radius: 8px; padding: 15px; margin-bottom: 20px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); border-top: 4px solid #25D366; }
 .share-section h3 { text-align: center; color: #333; font-size: 14px; margin-bottom: 12px; }
@@ -164,6 +164,9 @@ td input[type="number"], td input[type="text"] { width: 100%; border: none; back
 .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 1000; align-items: center; justify-content: center; padding: 20px; }
 .modal.active { display: flex; }
 .modal-content { background: white; border-radius: 10px; padding: 20px; text-align: center; max-width: 90%; width: 350px; max-height: 90vh; overflow-y: auto; }
+.modal-large { width: 460px; text-align: left; }
+.modal-large h3 { text-align: center; }
+.tuto-liste p { margin-bottom: 10px; font-size: 13px; line-height: 1.45; color: #222; }
 .modal-content h3 { color: #0000cc; margin-bottom: 15px; }
 .modal-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 15px; }
 .modal-actions button { padding: 10px 15px; border: none; border-radius: 5px; color: white; font-weight: bold; cursor: pointer; font-size: 13px; }
@@ -213,7 +216,21 @@ td input[type="number"], td input[type="text"] { width: 100%; border: none; back
 .btn-suppr-hist-inline { background: #cc0000; color: #fff; border: none; border-radius: 4px; padding: 4px 8px; cursor: pointer; font-size: 11px; }
 .accueil-btn-archives { border-top-color: #4b0082; }
 
+/* TAILLES D'IMPRESSION / APERÇU */
+#zoneFicheImprimable.taille-petit { font-size: 11px; }
+#zoneFicheImprimable.taille-normal { font-size: 14px; }
+#zoneFicheImprimable.taille-grand { font-size: 17px; }
+#zoneFicheImprimable.police-times, #zoneFicheImprimable.police-times * { font-family: "Times New Roman", Georgia, serif; }
+#zoneFicheImprimable.police-courier, #zoneFicheImprimable.police-courier * { font-family: "Courier New", monospace; }
+
 @media (min-width: 600px) {
 .stats-grid, .accueil-stats { grid-template-columns: repeat(3, 1fr); }
 .accueil-menu { grid-template-columns: repeat(3, 1fr); }
+}
+
+@media print {
+  .no-print, .tabs, .modal, .menu-drawer, .menu-overlay { display: none !important; }
+  body { background: #fff !important; }
+  #ecran-app, #onglet-rencontre, #zoneFicheImprimable { display: block !important; padding: 0 !important; }
+  .signatures { page-break-inside: avoid; }
 }
