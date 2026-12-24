@@ -43,4 +43,326 @@
     <button onclick="fermerMenuHamburger(); sauvegarder();">💾 Sauvegarder maintenant</button>
     <button onclick="fermerMenuHamburger(); ouvrirModalSecurite();">🔑 Changer mot de passe</button>
     <button onclick="fermerMenuHamburger(); ouvrirModalMotDePasseOublie();">🆘 Mot de passe oublié</button>
-    <button onclick="fermerMenuHamburger(); seDeconnecter();" class="danger-link
+    <button onclick="fermerMenuHamburger(); seDeconnecter();" class="danger-link">🚪 Déconnexion</button>
+  </nav>
+</aside>
+
+<!-- SPLASH -->
+<div id="ecran-splash" class="ecran active">
+  <div class="splash-container">
+    <img src="./icon-512.png" alt="REBATE" class="splash-logo-img">
+    <h1 class="splash-titre">REBATE</h1>
+    <p class="splash-sous-titre">TSHISANGILU</p>
+    <div class="splash-loader"><div class="splash-loader-bar"></div></div>
+  </div>
+</div>
+
+<!-- LOGIN -->
+<div id="ecran-login" class="ecran">
+<div class="login-container">
+<img src="./icon-192.png" alt="REBATE" class="login-logo-img">
+<h2 class="login-titre">Connexion</h2>
+<p class="login-sous-titre">REBATE-TSHISANGILU</p>
+<form onsubmit="seConnecter(event)">
+<div class="login-input-group">
+<label>👤 Nom d'utilisateur</label>
+<input type="text" id="loginUsername" placeholder="Entrez votre nom" required>
+</div>
+<div class="login-input-group">
+<label>🔒 Mot de passe</label>
+<div class="password-wrapper">
+  <input type="password" id="loginPassword" placeholder="Votre mot de passe" required>
+  <button type="button" class="btn-oeil" onclick="basculerOeil('loginPassword', this)" title="Afficher/Masquer">👁️</button>
+</div>
+</div>
+<div id="loginErreur" class="login-erreur"></div>
+<button type="submit" class="login-btn">🔓 Se connecter</button>
+<button type="button" class="login-forgot-btn" onclick="ouvrirModalMotDePasseOublie()">🆘 Mot de passe oublié ?</button>
+</form>
+<div class="login-info">
+<p><strong>Identifiants par défaut :</strong></p>
+<p>👤 admin | 🔒 rebate2026</p>
+</div>
+</div>
+</div>
+
+<!-- ACCUEIL -->
+<div id="ecran-accueil" class="ecran">
+<header class="accueil-header">
+<div class="header-left">
+  <button type="button" class="btn-hamburger" onclick="ouvrirMenuHamburger()" aria-label="Menu">☰</button>
+  <div class="accueil-user">
+    <span class="accueil-avatar">👤</span>
+    <div>
+      <p class="accueil-bonjour">Bonjour,</p>
+      <p class="accueil-nom" id="accueilUsername">Utilisateur</p>
+    </div>
+  </div>
+</div>
+<div class="header-right">
+  <span id="badgeConnexionAccueil" class="badge-offline">📡 Vérif...</span>
+  <button onclick="seDeconnecter()" class="btn-deconnexion">🚪 Déconnexion</button>
+</div>
+</header>
+<div class="accueil-contenu">
+<h1 class="accueil-titre">Tableau de Bord</h1>
+<p class="accueil-date">📅 <span id="accueilDate">—</span></p>
+<div class="accueil-stats">
+<div class="accueil-stat-card"><div class="accueil-stat-icon">👥</div><div class="accueil-stat-value" id="accueilMembres">0</div><div class="accueil-stat-label">Membres</div></div>
+<div class="accueil-stat-card"><div class="accueil-stat-icon">📅</div><div class="accueil-stat-value" id="accueilRencontres">0</div><div class="accueil-stat-label">Rencontres</div></div>
+<div class="accueil-stat-card alert"><div class="accueil-stat-icon">⚠️</div><div class="accueil-stat-value" id="accueilDettes">0</div><div class="accueil-stat-label">Dettes (FC)</div></div>
+<div class="accueil-stat-card success"><div class="accueil-stat-icon">💰</div><div class="accueil-stat-value" id="accueilSolde">0</div><div class="accueil-stat-label">Solde actuel</div></div>
+</div>
+<div class="accueil-prochain">
+<h3>🎯 Prochain bénéficiaire</h3>
+<p id="accueilProchain">—</p>
+</div>
+<h3 class="accueil-menu-titre">📋 Accès rapide</h3>
+<div class="accueil-menu">
+<button onclick="allerVersApp('onglet-rencontre', 'tab-rencontre')" class="accueil-btn accueil-btn-rencontre"><span class="accueil-btn-icon">📅</span><span>Nouvelle Rencontre</span></button>
+<button onclick="allerVersApp('onglet-membres', 'tab-membres')" class="accueil-btn accueil-btn-membres"><span class="accueil-btn-icon">👥</span><span>Membres</span></button>
+<button onclick="allerVersApp('onglet-historique', 'tab-historique')" class="accueil-btn accueil-btn-historique"><span class="accueil-btn-icon">📋</span><span>Historique</span></button>
+<button onclick="allerVersApp('onglet-archives', 'tab-archives')" class="accueil-btn accueil-btn-archives"><span class="accueil-btn-icon">🗄️</span><span>Archives</span></button>
+<button onclick="allerVersApp('onglet-stats', 'tab-stats')" class="accueil-btn accueil-btn-stats"><span class="accueil-btn-icon">📊</span><span>Statistiques</span></button>
+<button onclick="allerVersApp('onglet-parametres', 'tab-parametres')" class="accueil-btn accueil-btn-parametres"><span class="accueil-btn-icon">⚙️</span><span>Paramètres</span></button>
+</div>
+</div>
+</div>
+
+<!-- APP -->
+<div id="ecran-app" class="ecran">
+<nav class="tabs">
+<button type="button" class="tab-btn tab-hamburger" onclick="ouvrirMenuHamburger()" aria-label="Menu">☰</button>
+<button id="tab-accueil" class="tab-btn tab-accueil" onclick="retourAccueil()">🏠</button>
+<button id="tab-rencontre" class="tab-btn active" onclick="ouvrirOnglet('onglet-rencontre', this)">📅 Rencontre</button>
+<button id="tab-membres" class="tab-btn" onclick="ouvrirOnglet('onglet-membres', this)">👥 Membres</button>
+<button id="tab-historique" class="tab-btn" onclick="ouvrirOnglet('onglet-historique', this)">📋 Historique</button>
+<button id="tab-archives" class="tab-btn" onclick="ouvrirOnglet('onglet-archives', this)">🗄️ Archives</button>
+<button id="tab-stats" class="tab-btn" onclick="ouvrirOnglet('onglet-stats', this)">📊 Stats</button>
+<button id="tab-parametres" class="tab-btn" onclick="ouvrirOnglet('onglet-parametres', this)">⚙️</button>
+</nav>
+
+<div id="onglet-rencontre" class="onglet active">
+<header><h1>FICHE DE RISTOURNE</h1></header>
+<section class="dashboard">
+<div class="info-card">
+<p>📅 Date : <input type="date" id="dateRencontre" value="2026-08-22"></p>
+<p>🎯 Bénéficiaire : <select id="beneficiaireSelect"></select></p>
+<p>👤 Président : <input type="text" id="presidentInput" value=""></p>
+<p>👤 Trésorier : <input type="text" id="tresorierInput" value=""></p>
+</div>
+</section>
+<section class="table-container">
+<table id="tableRistourne">
+<thead><tr><th>N°</th><th>NOMS</th><th>FC</th><th>USD</th><th>OBS</th><th>Action</th></tr></thead>
+<tbody id="tableBody"></tbody>
+<tfoot><tr class="total-row"><td colspan="2">TOTAL COTISATION</td><td id="totalFC">0</td><td id="totalUSD">0</td><td colspan="2"></td></tr></tfoot>
+</table>
+</section>
+<section class="soustraction">
+<h2>SOUSTRACTION</h2>
+<div class="soustraction-row">
+  <span>CAISSE</span>
+  <input type="number" id="fraisCaisseFC" value="10000" min="0" oninput="calculerTotaux()"> FC
+  <input type="number" id="fraisCaisseUSD" value="0" min="0" oninput="calculerTotaux()"> USD
+</div>
+<div class="soustraction-row">
+  <span>ADMINISTRATION</span>
+  <input type="number" id="fraisAdminFC" value="5000" min="0" oninput="calculerTotaux()"> FC
+  <input type="number" id="fraisAdminUSD" value="0" min="0" oninput="calculerTotaux()"> USD
+</div>
+<div class="soustraction-row total">
+  <span>TOTAL SOUSTRACTION</span>
+  <span id="totalSoustractionFC">0</span> FC
+  <span id="totalSoustractionUSD">0</span> USD
+</div>
+</section>
+<section class="solde">
+<h2>SOLDE BÉNÉFICIAIRE</h2>
+<div class="solde-box"><span id="soldeFC">0</span> FC</div>
+<div class="solde-box"><span id="soldeUSD">0</span> USD</div>
+</section>
+<section class="signatures">
+<div><p>TRÉSORIER</p><p><strong id="signatureTresorier">—</strong></p></div>
+<div><p>PRÉSIDENTE</p><p><strong id="signaturePresident">—</strong></p></div>
+</section>
+<div class="actions">
+<button onclick="validerRencontre()" class="btn-success">✅ Valider</button>
+<button onclick="archiverRencontreActuelle()" class="btn-archive">🗄️ Archiver</button>
+<button onclick="genererPDF()" class="btn-danger">📄 PDF</button>
+<button onclick="genererWord()" class="btn-word">📝 Word</button>
+<button onclick="exporterPDF()">🖨️ Imprimer</button>
+<button onclick="nouvelleRencontre()">🆕 Nouvelle</button>
+<button onclick="sauvegarder()">💾 Sauvegarder</button>
+</div>
+<div class="share-section">
+<h3>📤 PARTAGER LE RÉCAPITULATIF</h3>
+<div class="share-buttons">
+<button onclick="ouvrirWhatsApp(genererMessageRecap())" class="btn-whatsapp">📱 WhatsApp</button>
+<button onclick="ouvrirWhatsAppBusiness(genererMessageRecap())" class="btn-whatsapp-business">💼 Business</button>
+<button onclick="ouvrirMessenger(genererMessageRecap())" class="btn-messenger">💬 Messenger</button>
+<button onclick="copierTexte(genererMessageRecap())" class="btn-copy">📋 Copier</button>
+<button onclick="partagerNatif(genererMessageRecap())" class="btn-share-native">📤 Autres</button>
+</div>
+</div>
+</div>
+
+<div id="onglet-membres" class="onglet">
+<h2>👥 État des Membres</h2>
+<div class="search-bar"><input type="text" id="rechercheMembre" placeholder="🔍 Rechercher..." oninput="afficherMembres()"></div>
+<div class="table-container">
+<table id="tableMembres">
+<thead><tr><th>Nom</th><th>Reçu (FC)</th><th>Remboursé (FC)</th><th>Dette (FC)</th><th>Statut</th><th>Actions</th></tr></thead>
+<tbody id="tableMembresBody"></tbody>
+</table>
+</div>
+<button class="btn-add" onclick="ajouterMembre()">➕ Ajouter un Membre</button>
+</div>
+
+<div id="onglet-historique" class="onglet">
+<h2>📋 Historique des Rencontres</h2>
+<div class="search-bar"><input type="text" id="rechercheHistorique" placeholder="🔍 Rechercher..." oninput="afficherHistorique()"></div>
+<div id="historiqueListe"></div>
+</div>
+
+<div id="onglet-archives" class="onglet">
+<h2>🗄️ Archives des Rencontres</h2>
+<div class="search-bar"><input type="text" id="rechercheArchive" placeholder="🔍 Rechercher dans les archives..." oninput="afficherArchives()"></div>
+<div class="actions">
+  <button onclick="archiverRencontreActuelle()" class="btn-archive">📥 Archiver la fiche actuelle</button>
+  <button onclick="viderArchives()" class="btn-danger">🗑️ Vider les archives</button>
+</div>
+<div id="archivesListe"></div>
+</div>
+
+<div id="onglet-stats" class="onglet">
+<h2>📊 Tableau de Bord</h2>
+<div class="stats-grid">
+<div class="stat-card"><div class="stat-icon">👥</div><div class="stat-value" id="statTotalMembres">0</div><div class="stat-label">Membres</div></div>
+<div class="stat-card"><div class="stat-icon">📅</div><div class="stat-value" id="statTotalRencontres">0</div><div class="stat-label">Rencontres</div></div>
+<div class="stat-card"><div class="stat-icon">💰</div><div class="stat-value" id="statTotalCollecte">0</div><div class="stat-label">Total Collecté</div></div>
+<div class="stat-card"><div class="stat-icon">🎯</div><div class="stat-value" id="statTotalDistribue">0</div><div class="stat-label">Total Distribué</div></div>
+<div class="stat-card alert"><div class="stat-icon">⚠️</div><div class="stat-value" id="statTotalDette">0</div><div class="stat-label">Dettes</div></div>
+<div class="stat-card success"><div class="stat-icon">✅</div><div class="stat-value" id="statMembresAJour">0</div><div class="stat-label">À jour</div></div>
+</div>
+<h3>🏆 Classement</h3>
+<div id="classementBenef" class="classement"></div>
+</div>
+
+<div id="onglet-parametres" class="onglet">
+<h2>⚙️ Paramètres</h2>
+<div class="param-section info">
+<h3>🔐 Sécurité</h3>
+<p>Changez vos identifiants ou réinitialisez un mot de passe oublié.</p>
+<button onclick="ouvrirModalSecurite()" class="btn-warning">🔑 Changer mot de passe</button>
+<button onclick="ouvrirModalMotDePasseOublie()" class="btn-secondary">🆘 Mot de passe oublié</button>
+</div>
+<div class="param-section">
+<h3>💾 Sauvegarde</h3>
+<p>Exportez ou importez vos données (fonctionne hors connexion).</p>
+<button onclick="exporterDonnees()" class="btn-success">📤 Exporter</button>
+<button onclick="document.getElementById('importFile').click()" class="btn-warning">📥 Importer</button>
+<input type="file" id="importFile" accept=".json" style="display:none" onchange="importerDonnees(event)">
+</div>
+<div class="param-section danger">
+<h3>⚠️ Zone dangereuse</h3>
+<button onclick="reinitialiser()" class="btn-danger">🗑️ Tout réinitialiser</button>
+<button onclick="effacerHistorique()" class="btn-danger">🗑️ Effacer l'historique</button>
+</div>
+<div class="param-section info">
+<h3>ℹ️ Info</h3>
+<p><strong>Application :</strong> REBATE-TSHISANGILU</p>
+<p><strong>Version :</strong> 1.4 (Hors connexion + Archives)</p>
+<p><strong>Membres :</strong> <span id="infoMembres">0</span></p>
+<p><strong>Rencontres :</strong> <span id="infoRencontres">0</span></p>
+<p><strong>Archives :</strong> <span id="infoArchives">0</span></p>
+</div>
+</div>
+</div>
+
+<!-- MODAL CHANGER MOT DE PASSE -->
+<div id="modalSecurite" class="modal">
+<div class="modal-content">
+<h3>🔐 Changer mot de passe</h3>
+<div style="text-align:left; margin-bottom:10px;">
+<label>Nouveau nom d'utilisateur</label>
+<input type="text" id="newUsername" class="modal-input">
+</div>
+<div style="text-align:left; margin-bottom:10px;">
+<label>Mot de passe actuel</label>
+<div class="password-wrapper">
+  <input type="password" id="currentPassword" class="modal-input" placeholder="Mot de passe actuel">
+  <button type="button" class="btn-oeil" onclick="basculerOeil('currentPassword', this)">👁️</button>
+</div>
+</div>
+<div style="text-align:left; margin-bottom:10px;">
+<label>Nouveau mot de passe</label>
+<div class="password-wrapper">
+  <input type="password" id="newPassword" class="modal-input" placeholder="Min. 4 caractères">
+  <button type="button" class="btn-oeil" onclick="basculerOeil('newPassword', this)">👁️</button>
+</div>
+</div>
+<div style="text-align:left; margin-bottom:10px;">
+<label>Question secrète (récupération)</label>
+<input type="text" id="secretQuestion" class="modal-input" placeholder="Ex: Ville de naissance">
+<label style="margin-top:8px; display:block;">Réponse secrète</label>
+<input type="text" id="secretAnswer" class="modal-input" placeholder="Votre réponse">
+</div>
+<div class="modal-actions">
+<button onclick="changerIdentifiants()" class="btn-success">✅ Enregistrer</button>
+<button onclick="fermerModal('modalSecurite')" class="btn-warning">❌ Annuler</button>
+</div>
+</div>
+</div>
+
+<!-- MODAL MOT DE PASSE OUBLIÉ -->
+<div id="modalOublie" class="modal">
+<div class="modal-content">
+<h3>🆘 Mot de passe oublié</h3>
+<p id="texteQuestionSecrete" class="modal-hint"></p>
+<div style="text-align:left; margin-bottom:10px;">
+<label>Réponse secrète ou code de secours</label>
+<div class="password-wrapper">
+  <input type="password" id="resetAnswerInput" class="modal-input" placeholder="Réponse ou code : REBATE-RESET">
+  <button type="button" class="btn-oeil" onclick="basculerOeil('resetAnswerInput', this)">👁️</button>
+</div>
+</div>
+<div style="text-align:left; margin-bottom:10px;">
+<label>Nouveau mot de passe</label>
+<div class="password-wrapper">
+  <input type="password" id="resetNewPassword" class="modal-input" placeholder="Nouveau mot de passe">
+  <button type="button" class="btn-oeil" onclick="basculerOeil('resetNewPassword', this)">👁️</button>
+</div>
+</div>
+<div class="modal-actions">
+<button onclick="reinitialiserMotDePasse()" class="btn-success">🔓 Réinitialiser</button>
+<button onclick="fermerModal('modalOublie')" class="btn-warning">❌ Annuler</button>
+</div>
+</div>
+</div>
+
+<script src="./script.js"></script>
+<script>
+setTimeout(function () {
+  var splash = document.getElementById("ecran-splash");
+  var login = document.getElementById("ecran-login");
+  var accueil = document.getElementById("ecran-accueil");
+  var app = document.getElementById("ecran-app");
+  var anyNonSplash = (login && login.classList.contains("active")) ||
+                   (accueil && accueil.classList.contains("active")) ||
+                   (app && app.classList.contains("active"));
+  if (splash && splash.classList.contains("active") && !anyNonSplash) {
+    if (typeof init === "function") { try { init(); } catch (e) {} }
+    splash.classList.remove("active");
+    if (login) login.classList.add("active");
+  }
+}, 2200);
+
+if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./service-worker.js").catch(err => console.log(err));
+    });
+}
+</script>
+</body>
+</html>
