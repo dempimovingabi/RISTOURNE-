@@ -13,10 +13,10 @@
 <link rel="icon" type="image/png" href="./icon-192.png">
 <link rel="apple-touch-icon" href="./icon-192.png">
 <link rel="stylesheet" href="./style.css">
-<script src="https://unpkg.com/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
-<script src="https://unpkg.com/jspdf-autotable@3.5.31/dist/jspdf.plugin.autotable.min.js"></script>
-<script src="https://unpkg.com/docx@8.5.0/build/index.umd.js"></script>
-<script src="https://unpkg.com/file-saver@2.0.5/dist/FileSaver.min.js"></script>
+<script src="https://unpkg.com/jspdf@2.5.1/dist/jspdf.umd.min.js" defer></script>
+<script src="https://unpkg.com/jspdf-autotable@3.5.31/dist/jspdf.plugin.autotable.min.js" defer></script>
+<script src="https://unpkg.com/docx@8.5.0/build/index.umd.js" defer></script>
+<script src="https://unpkg.com/file-saver@2.0.5/dist/FileSaver.min.js" defer></script>
 </head>
 <body>
 
@@ -43,99 +43,4 @@
     <button onclick="fermerMenuHamburger(); sauvegarder();">💾 Sauvegarder maintenant</button>
     <button onclick="fermerMenuHamburger(); ouvrirModalSecurite();">🔑 Changer mot de passe</button>
     <button onclick="fermerMenuHamburger(); ouvrirModalMotDePasseOublie();">🆘 Mot de passe oublié</button>
-    <button onclick="fermerMenuHamburger(); seDeconnecter();" class="danger-link">🚪 Déconnexion</button>
-  </nav>
-</aside>
-
-<!-- SPLASH -->
-<div id="ecran-splash" class="ecran active">
-  <div class="splash-container">
-    <img src="./icon-512.png" alt="REBATE" class="splash-logo-img">
-    <h1 class="splash-titre">REBATE</h1>
-    <p class="splash-sous-titre">TSHISANGILU</p>
-    <div class="splash-loader"><div class="splash-loader-bar"></div></div>
-  </div>
-</div>
-
-<!-- LOGIN -->
-<div id="ecran-login" class="ecran">
-<div class="login-container">
-<img src="./icon-192.png" alt="REBATE" class="login-logo-img">
-<h2 class="login-titre">Connexion</h2>
-<p class="login-sous-titre">REBATE-TSHISANGILU</p>
-<form onsubmit="seConnecter(event)">
-<div class="login-input-group">
-<label>👤 Nom d'utilisateur</label>
-<input type="text" id="loginUsername" placeholder="Entrez votre nom" required>
-</div>
-<div class="login-input-group">
-<label>🔒 Mot de passe</label>
-<div class="password-wrapper">
-  <input type="password" id="loginPassword" placeholder="Votre mot de passe" required>
-  <button type="button" class="btn-oeil" onclick="basculerOeil('loginPassword', this)" title="Afficher/Masquer">👁️</button>
-</div>
-</div>
-<div id="loginErreur" class="login-erreur"></div>
-<button type="submit" class="login-btn">🔓 Se connecter</button>
-<button type="button" class="login-forgot-btn" onclick="ouvrirModalMotDePasseOublie()">🆘 Mot de passe oublié ?</button>
-</form>
-<div class="login-info">
-<p><strong>Identifiants par défaut :</strong></p>
-<p>👤 admin | 🔒 rebate2026</p>
-</div>
-</div>
-</div>
-
-<!-- ACCUEIL -->
-<div id="ecran-accueil" class="ecran">
-<header class="accueil-header">
-<div class="header-left">
-  <button type="button" class="btn-hamburger" onclick="ouvrirMenuHamburger()" aria-label="Menu">☰</button>
-  <div class="accueil-user">
-    <span class="accueil-avatar">👤</span>
-    <div>
-      <p class="accueil-bonjour">Bonjour,</p>
-      <p class="accueil-nom" id="accueilUsername">Utilisateur</p>
-    </div>
-  </div>
-</div>
-<div class="header-right">
-  <span id="badgeConnexionAccueil" class="badge-offline">📡 Vérif...</span>
-  <button onclick="seDeconnecter()" class="btn-deconnexion">🚪 Déconnexion</button>
-</div>
-</header>
-<div class="accueil-contenu">
-<h1 class="accueil-titre">Tableau de Bord</h1>
-<p class="accueil-date">📅 <span id="accueilDate">—</span></p>
-<div class="accueil-stats">
-<div class="accueil-stat-card"><div class="accueil-stat-icon">👥</div><div class="accueil-stat-value" id="accueilMembres">0</div><div class="accueil-stat-label">Membres</div></div>
-<div class="accueil-stat-card"><div class="accueil-stat-icon">📅</div><div class="accueil-stat-value" id="accueilRencontres">0</div><div class="accueil-stat-label">Rencontres</div></div>
-<div class="accueil-stat-card alert"><div class="accueil-stat-icon">⚠️</div><div class="accueil-stat-value" id="accueilDettes">0</div><div class="accueil-stat-label">Dettes (FC)</div></div>
-<div class="accueil-stat-card success"><div class="accueil-stat-icon">💰</div><div class="accueil-stat-value" id="accueilSolde">0</div><div class="accueil-stat-label">Solde actuel</div></div>
-</div>
-<div class="accueil-prochain">
-<h3>🎯 Prochain bénéficiaire</h3>
-<p id="accueilProchain">—</p>
-</div>
-<h3 class="accueil-menu-titre">📋 Accès rapide</h3>
-<div class="accueil-menu">
-<button onclick="allerVersApp('onglet-rencontre', 'tab-rencontre')" class="accueil-btn accueil-btn-rencontre"><span class="accueil-btn-icon">📅</span><span>Nouvelle Rencontre</span></button>
-<button onclick="allerVersApp('onglet-membres', 'tab-membres')" class="accueil-btn accueil-btn-membres"><span class="accueil-btn-icon">👥</span><span>Membres</span></button>
-<button onclick="allerVersApp('onglet-historique', 'tab-historique')" class="accueil-btn accueil-btn-historique"><span class="accueil-btn-icon">📋</span><span>Historique</span></button>
-<button onclick="allerVersApp('onglet-archives', 'tab-archives')" class="accueil-btn accueil-btn-archives"><span class="accueil-btn-icon">🗄️</span><span>Archives</span></button>
-<button onclick="allerVersApp('onglet-stats', 'tab-stats')" class="accueil-btn accueil-btn-stats"><span class="accueil-btn-icon">📊</span><span>Statistiques</span></button>
-<button onclick="allerVersApp('onglet-parametres', 'tab-parametres')" class="accueil-btn accueil-btn-parametres"><span class="accueil-btn-icon">⚙️</span><span>Paramètres</span></button>
-</div>
-</div>
-</div>
-
-<!-- APP -->
-<div id="ecran-app" class="ecran">
-<nav class="tabs">
-<button type="button" class="tab-btn tab-hamburger" onclick="ouvrirMenuHamburger()" aria-label="Menu">☰</button>
-<button id="tab-accueil" class="tab-btn tab-accueil" onclick="retourAccueil()">🏠</button>
-<button id="tab-rencontre" class="tab-btn active" onclick="ouvrirOnglet('onglet-rencontre', this)">📅 Rencontre</button>
-<button id="tab-membres" class="tab-btn" onclick="ouvrirOnglet('onglet-membres', this)">👥 Membres</button>
-<button id="tab-historique" class="tab-btn" onclick="ouvrirOnglet('onglet-historique', this)">📋 Historique</button>
-<button id="tab-archives" class="tab-btn" onclick="ouvrirOnglet('onglet-archives', this)">🗄️ Archives</button>
-<button id="tab-stats" class="tab-btn" onclick="ouvrirOnglet('onglet-stats', this)">📊 Stats</button
+    <button onclick="fermerMenuHamburger(); seDeconnecter();" class="danger-link
